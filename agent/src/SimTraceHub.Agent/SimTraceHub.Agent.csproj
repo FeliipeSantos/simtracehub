@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>SimTraceHubAgent</AssemblyName>
+    <RootNamespace>SimTraceHub.Agent</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Single self-contained .exe: no .NET install needed on the gaming PC. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Not compressed here: the installer (solid LZMA) compresses the plain file much better. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <!--
+      Removes the unused .NET code (installer about 6x smaller, still no runtime to install). WinForms does not support
+      trimming officially: after changing the UI or the .NET version, run the published exe (tray, menu, sign-in, capture).
+    -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <_SuppressWinFormsTrimError>true</_SuppressWinFormsTrimError>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <DebugType>embedded</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimTraceHub.Agent.Core\SimTraceHub.Agent.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Kept whole: our code is read by reflection (JSON, Marshal.OffsetOf), and so is System.Text.Json. -->
+    <TrimmerRootAssembly Include="SimTraceHubAgent" />
+    <TrimmerRootAssembly Include="SimTraceHub.Agent.Core" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.*" />
+  </ItemGroup>
+</Project>

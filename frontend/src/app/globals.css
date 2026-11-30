@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/*
+ * SimTraceHub design tokens. Neutral dark greys with white as the primary action colour, amber for the main lap,
+ * purple for best times. Sizes follow the same scale as the reference telemetry platform (measured on its pages):
+ * 16 px body, 14.7 px navigation and table cells, 12.8 px table headers, 20 px card radius, 28 px card padding.
+ */
+:root {
+  --bg: #141415;
+  --bg-deep: #0f0f10;
+  --bg-elevated: #181819;
+  --surface: #19191b;
+  --surface-2: #232325;
+  --border: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+  --text: #ededed;
+  --text-muted: #a1a1a6;
+  --text-faint: #85858b;
+  --accent: #ededed;
+  --accent-strong: #ffffff;
+  --accent-soft: rgba(237, 237, 237, 0.08);
+  /* Product identity (logo only) */
+  --brand: #2dd4bf;
+  --danger: #e5484d;
+  --warning: #f5a524;
+  --success: #4cc38a;
+  --series-1: #f5a524;
+  --series-2: #38bdf8;
+  --series-3: #e5c84d;
+  --series-4: #a970ff;
+  /* Best lap / personal best (purple, as in timing screens) */
+  --best: #c46bff;
+  /* System fonts: Segoe UI / SF for text, Consolas / SF Mono for times and numbers */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-brand: var(--brand);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(237, 237, 237, 0.18);
+  color: #fff;
+}
+
+/* Subtle technical grid used on the landing and auth pages */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(237, 237, 237, 0.6);
+  outline-offset: 2px;
+}
+
+/*
+ * Data tables (sessions, laps, leaderboards…). Unlayered on purpose: these sizes win over per-cell utilities,
+ * so every table in the app shares the same header and cell metrics.
+ */
+.fx-table thead th {
+  color: var(--text-muted);
+  background: rgba(26, 26, 27, 0.95);
+  border-bottom: 1px solid rgba(237, 237, 237, 0.1);
+  padding: 1.1rem 1.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fx-table tbody td {
+  border-bottom: 1px solid rgba(237, 237, 237, 0.04);
+  padding: 1rem 1.25rem;
+  font-size: 0.92rem;
+}
+
+.fx-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fx-table tbody tr:hover td {
+  background: rgba(237, 237, 237, 0.03);
+}
+
+/* Small caption above page titles ("Banco de telemetria") */
+.fx-section-tag {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Compact variant (lap analysis header table): 12.5 px headers, 13.6 px cells. */
+.fx-table.fx-table-compact thead th {
+  color: var(--text-faint);
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 0;
+  padding: 0.65rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.fx-table.fx-table-compact tbody td {
+  padding: 0.65rem 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}

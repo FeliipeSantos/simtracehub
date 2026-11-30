@@ -1,0 +1,198 @@
+using System.Buffers.Binary;
+using SimTraceHub.Agent.Core.Model;
+
+namespace SimTraceHub.Agent.Core.Sources.F1;
+
+/// <summary>
+/// Decoder for the EA SPORTS F1 25 UDP telemetry ("F1 25 Telemetry Output Structures", packed, little-endian).
+/// The 2024 UDP format (selectable in F1 25) uses the same layouts for the packets read here.
+/// Keeps the latest state of the player's car and produces a frame on each car-telemetry packet.
+/// </summary>
+public sealed class F1Parser
+{
+    public const int HeaderSize = 29;
+    public const int MaxCars = 22;
+    public const int MotionCarSize = 60;
+    public const int LapDataSize = 57;
+    public const int TelemetryCarSize = 60;
+    public const int ParticipantSize = 57;
+    public const int CarStatusSize = 55;
+
+    public const byte PacketMotion = 0;
+    public const byte PacketSession = 1;
+    public const byte PacketLapData = 2;
+    public const byte PacketParticipants = 4;
+    public const byte PacketCarTelemetry = 6;
+    public const byte PacketCarStatus = 7;
+
+    private static readonly HashSet<ushort> SupportedFormats = [2024, 2025];
+
+    // Session
+    private ulong _sessionUid;
+    private int _trackId = -1;
+    private int _sessionType;
+    private int _formula = -1;
+    private int _teamId = -1;
+    /// <summary>0 clear, 1 light cloud, 2 overcast, 3 light rain, 4 heavy rain, 5 storm.</summary>
+    private int _weather = -1;
+    /// <summary>Visual tyre compound of the player (16 soft, 17 medium, 18 hard, 7 inter, 8 wet).</summary>
+    private int _visualCompound = -1;
+    private sbyte? _trackTemp;
+    private sbyte? _airTemp;
+
+    // Lap data (player)
+    private int _lap;
+    private int _lastLapMs;
+    private bool _lapInvalid;
+    private int _sector1Ms;
+    private int _sector2Ms;
+    private float? _lapDistance;
+
+    // Motion (player)
+    private float? _x, _y, _z;
+
+    private long _tick;
+
+    public DateTimeOffset LastPacketAt { get; private set; } = DateTimeOffset.MinValue;
+    public ushort? LastFormat { get; private set; }
+
+    /// <summary>Feeds one UDP datagram. Returns a frame when a car-telemetry packet for the player arrives.</summary>
+    public TelemetryFrame? Accept(ReadOnlySpan<byte> packet, DateTimeOffset receivedAt)
+    {
+        if (packet.Length < HeaderSize) return null;
+        var format = BinaryPrimitives.ReadUInt16LittleEndian(packet);
+        if (!SupportedFormats.Contains(format)) return null;
+
+        LastFormat = format;
+        LastPacketAt = receivedAt;
+
+        var packetId = packet[6];
+        var sessionUid = BinaryPrimitives.ReadUInt64LittleEndian(packet[7..]);
+        var playerIndex = packet[27];
+        if (playerIndex >= MaxCars) return null;
+
+        if (sessionUid != _sessionUid)
+        {
+            _sessionUid = sessionUid;
+            ResetLapState();
+        }
+
+        var body = packet[HeaderSize..];
+        switch (packetId)
+        {
+            case PacketSession when body.Length >= 9:
+                _weather = body[0];
+                _trackTemp = unchecked((sbyte)body[1]);
+                _airTemp = unchecked((sbyte)body[2]);
+                _sessionType = body[6];
+                _trackId = unchecked((sbyte)body[7]);
+                _formula = body[8];
+                return null;
+
+            case PacketLapData when body.Length >= (playerIndex + 1) * LapDataSize:
+                ReadLapData(body.Slice(playerIndex * LapDataSize, LapDataSize));
+                return null;
+
+            case PacketMotion when body.Length >= (playerIndex + 1) * MotionCarSize:
+                var motion = body.Slice(playerIndex * MotionCarSize, MotionCarSize);
+                _x = BinaryPrimitives.ReadSingleLittleEndian(motion);
+                _y = BinaryPrimitives.ReadSingleLittleEndian(motion[4..]);
+                _z = BinaryPrimitives.ReadSingleLittleEndian(motion[8..]);
+                return null;
+
+            case PacketParticipants when body.Length >= 1 + (playerIndex + 1) * ParticipantSize:
+                _teamId = body[1 + playerIndex * ParticipantSize + 3];
+                return null;
+
+            case PacketCarStatus when body.Length >= (playerIndex + 1) * CarStatusSize:
+                _visualCompound = body[playerIndex * CarStatusSize + 26];
+                return null;
+
+            case PacketCarTelemetry when body.Length >= (playerIndex + 1) * TelemetryCarSize:
+                return BuildFrame(body.Slice(playerIndex * TelemetryCarSize, TelemetryCarSize));
+
+            default:
+                return null;
+        }
+    }
+
+    private void ReadLapData(ReadOnlySpan<byte> d)
+    {
+        _lastLapMs = (int)BinaryPrimitives.ReadUInt32LittleEndian(d);
+        _sector1Ms = BinaryPrimitives.ReadUInt16LittleEndian(d[8..]) + d[10] * 60_000;
+        _sector2Ms = BinaryPrimitives.ReadUInt16LittleEndian(d[11..]) + d[13] * 60_000;
+        var distance = BinaryPrimitives.ReadSingleLittleEndian(d[20..]);
+        _lapDistance = float.IsFinite(distance) && distance >= 0 ? distance : null;
+        _lap = d[33];
+        _lapInvalid = d[37] != 0;
+    }
+
+    private TelemetryFrame BuildFrame(ReadOnlySpan<byte> t)
+    {
+        _tick++;
+        return new TelemetryFrame
+        {
+            Simulator = "f1-25",
+            Track = _trackId >= 0 ? $"track-{_trackId}" : "unknown",
+            Car = _teamId >= 0 ? $"team-{_teamId}" : _formula >= 0 ? $"formula-{_formula}" : "unknown",
+            SessionType = _sessionType switch
+            {
+                >= 1 and <= 4 => "practice",
+                >= 5 and <= 14 => "qualifying",
+                >= 15 and <= 17 => "race",
+                18 => "time-trial",
+                _ => null,
+            },
+            SessionKey = _sessionUid.ToString("x16"),
+            IsDriving = true,
+            SimTick = _tick,
+            Lap = _lap,
+            LastLapTimeMs = _lastLapMs is > 0 and < 3_600_000 ? _lastLapMs : null,
+            CurrentLapInvalid = _lapInvalid,
+            CurrentLapSectorsMs = _sector1Ms > 0 ? _sector2Ms > 0 ? [_sector1Ms, _sector2Ms] : [_sector1Ms] : null,
+            AirTempC = _airTemp,
+            TrackTempC = _trackTemp,
+            TrackCondition = _weather switch { >= 0 and <= 2 => "dry", >= 3 and <= 5 => "wet", _ => null },
+            TyreCompound = _visualCompound switch
+            {
+                16 => "soft",
+                17 => "medium",
+                18 => "hard",
+                7 => "intermediate",
+                8 => "wet",
+                _ => null,
+            },
+            Distance = _lapDistance,
+            Speed = BinaryPrimitives.ReadUInt16LittleEndian(t),
+            Throttle = SourceUtil.Clamp01(BinaryPrimitives.ReadSingleLittleEndian(t[2..])),
+            Brake = SourceUtil.Clamp01(BinaryPrimitives.ReadSingleLittleEndian(t[10..])),
+            Gear = unchecked((sbyte)t[15]),
+            Rpm = BinaryPrimitives.ReadUInt16LittleEndian(t[16..]),
+            PosX = _x,
+            PosY = _y,
+            PosZ = _z,
+            // Surface temperatures (°C). F1 wheel arrays are ordered RL, RR, FL, FR.
+            TyreTempRl = t[30] > 0 ? t[30] : null,
+            TyreTempRr = t[31] > 0 ? t[31] : null,
+            TyreTempFl = t[32] > 0 ? t[32] : null,
+            TyreTempFr = t[33] > 0 ? t[33] : null,
+            Extra = new Dictionary<string, double>
+            {
+                // Normalised -1 (full left) .. 1 (full right); the game does not publish the lock in degrees.
+                ["steerInput"] = Math.Round(BinaryPrimitives.ReadSingleLittleEndian(t[6..]), 4),
+                ["drs"] = t[18],
+            },
+        };
+    }
+
+    private void ResetLapState()
+    {
+        _lap = 0;
+        _lastLapMs = 0;
+        _lapInvalid = false;
+        _sector1Ms = 0;
+        _sector2Ms = 0;
+        _lapDistance = null;
+        _teamId = -1;
+    }
+}

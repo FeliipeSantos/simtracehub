@@ -1,0 +1,39 @@
+# Secrets / local env
+.env
+*.local.json
+appsettings.Development.local.json
+
+# Reference material (third-party site snapshots, personal data) - never commit
+_reference/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local storage
+/storage/
+/data/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Agent build outputs (exe/installer are large binaries)
+agent/dist/
+
+# Python
+__pycache__/
+*.pyc

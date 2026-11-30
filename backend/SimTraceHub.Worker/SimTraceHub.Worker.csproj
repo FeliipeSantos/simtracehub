@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <ItemGroup>
+    <ProjectReference Include="..\SimTraceHub.Infrastructure\SimTraceHub.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\SimTraceHub.Domain\SimTraceHub.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Only the EF Core abstractions (query composition); the provider lives in Infrastructure. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SimTraceHub.Tests" />
+  </ItemGroup>
+</Project>

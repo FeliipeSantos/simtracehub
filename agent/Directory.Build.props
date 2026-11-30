@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <Version>0.4.4</Version>
+    <Company>SimTraceHub</Company>
+    <Product>SimTraceHub Agent</Product>
+    <Copyright>SimTraceHub</Copyright>
+    <!-- Allows building the Windows (WinForms) project from the Linux SDK container. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>
