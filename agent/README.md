@@ -75,7 +75,7 @@ docker run --rm --network simtracehub_default -e AGENT_E2E_API=http://api:8080/ 
 docker run --rm -v "$PWD:/src" -w /work mcr.microsoft.com/dotnet/sdk:10.0 sh -c \
   'cp -r /src/. /work && dotnet publish src/SimTraceHub.Agent -c Release -o /out && mkdir -p /src/dist && cp /out/SimTraceHubAgent.exe /src/dist/'
 docker run --rm -v "$PWD:/src" -w /src/installer debian:stable-slim sh -c \
-  'apt-get update -qq && apt-get install -y -qq nsis zip && makensis -DVERSION=0.4.4 -DSRC=../dist SimTraceHubAgent.nsi && cd ../dist && mkdir -p ../release && rm -f ../release/*.zip && zip ../release/SimTraceHubAgentSetup-0.4.4.zip SimTraceHubAgentSetup-0.4.4.exe'
+  'apt-get update -qq && apt-get install -y -qq nsis zip && makensis -DVERSION=0.4.6 -DSRC=../dist SimTraceHubAgent.nsi && cd ../dist && mkdir -p ../release && rm -f ../release/*.zip && zip ../release/SimTraceHubAgentSetup-0.4.6.zip SimTraceHubAgentSetup-0.4.6.exe'
 ```
 
 O `.zip` fica em `agent/release/` e vai para o git: é dele que o site serve o download, então um `git pull` no servidor já traz a versão nova. Faça commit só de versões prontas para publicar (cada uma fica no histórico do repositório).

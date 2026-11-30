@@ -18,7 +18,7 @@ public sealed class Gt7Tests
         F(0x04, x); F(0x08, 1); F(0x0C, z); F(0x3C, 6500); F(0x4C, speed);
         F(0x60, 70); F(0x64, 71); F(0x68, 72); F(0x6C, 73);
         I(0x70, id); S(0x74, lap); S(0x76, laps); I(0x7C, lastLap); S(0x8E, flags);
-        d[0x90] = gear; d[0x91] = 255; d[0x92] = 51;
+        d[0x90] = gear; d[0x13C] = 255; d[0x91] = 128; d[0x92] = 51;
         I(0x78, best ?? lastLap); S(0x86, entrants);
         I(0x124, car); F(0x128, 0.5f);
         if (!legacy) System.Text.Encoding.ASCII.GetBytes(surface).CopyTo(d, 0x158);

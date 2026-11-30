@@ -5,7 +5,7 @@ internal static class LocalAgentPage
 {
     public const string Expired = """
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>SimTraceHub Agent</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070b10;color:#a1a1a6;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#111112;color:#a1a1a6;font:15px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
 b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
 <body><div><b>Link expirado</b>Abra esta página pelo ícone do SimTraceHub Agent, perto do relógio do Windows (menu "Entrar…").</div></body></html>
 """;
@@ -16,205 +16,161 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>SimTraceHub Agent</title>
 <style>
-  :root { --accent: #22d3ee; --accent-2: #1e8bff; --ok: #20e39b; --ok-rgb: 32,227,155; --bad: #ff6b7a; --text: #e6edf3; --muted: #8b949e; }
+  /* Same colours as the site (frontend/src/app/globals.css). */
+  :root {
+    --bg: #111112; --surface: #19191b; --field: #202022; --border: rgba(237,237,237,.08); --border-strong: rgba(237,237,237,.16);
+    --text: #ededed; --muted: #a1a1a6; --faint: #8b8b91; --brand: #2dd4bf; --brand-rgb: 45,212,191; --danger: #ff7b7f; --warning: #f5a524; --purple: #a970ff;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
   body {
-    min-height: 100vh; color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: radial-gradient(circle at 50% 0, rgba(34,211,238,.12) 0%, transparent 50%),
-                radial-gradient(circle at 100% 100%, rgba(0,112,243,.08) 0%, transparent 40%) #080c14;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(ellipse 520px 170px at 50% 0, rgba(var(--brand-rgb),.16), transparent 100%),
+      linear-gradient(rgba(237,237,237,.028) 1px, transparent 1px) 0 0 / 36px 36px,
+      linear-gradient(90deg, rgba(237,237,237,.028) 1px, transparent 1px) 0 0 / 36px 36px,
+      var(--bg);
   }
-  body.authorized {
-    background: radial-gradient(circle at 50% 0, rgba(var(--ok-rgb),.12) 0%, transparent 50%),
-                radial-gradient(circle at 100% 100%, rgba(0,112,243,.08) 0%, transparent 40%) #080c14;
-  }
-  .container { width: 100%; max-width: 420px; padding: 24px; }
-  body.authorized .container { max-width: 460px; }
-  .card {
-    background: rgba(16,22,34,.85); border: 1px solid rgba(34,211,238,.25); border-radius: 12px; padding: 32px 28px;
-    box-shadow: 0 8px 32px rgba(0,0,0,.5), 0 0 20px rgba(34,211,238,.1);
-  }
-  body.authorized .card { border-color: rgba(var(--ok-rgb),.25); box-shadow: 0 8px 32px rgba(0,0,0,.5), 0 0 20px rgba(var(--ok-rgb),.1); }
-  .brand { text-align: center; margin-bottom: 24px; }
-  .brand-badge { display: inline-block; margin-bottom: 8px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
-  body.authorized .brand-badge { color: var(--ok); }
-  .brand-title { font-size: clamp(19px, 5.6vw, 24px); white-space: nowrap; font-weight: 800; letter-spacing: 1px; color: #fff; text-shadow: 0 0 12px rgba(34,211,238,.4); }
-  body.authorized .brand-title { text-shadow: 0 0 12px rgba(var(--ok-rgb),.4); }
-  .sub { margin-top: 8px; color: var(--muted); font-size: 13px; }
+  .page { display: flex; flex-direction: column; width: 100%; max-width: 440px; min-height: 100vh; margin: 0 auto; padding: 18px 20px 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-size: 16px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; }
+  .logo svg { width: 26px; height: 26px; }
+  .logo .hub { color: var(--muted); }
+  .logo small { color: var(--faint); font-size: 12.5px; font-weight: 400; letter-spacing: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; padding: 2px 11px; border-radius: 99px; font-size: 12.5px; color: var(--brand); background: rgba(var(--brand-rgb),.14); border: 1px solid rgba(var(--brand-rgb),.35); white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.bad { color: var(--danger); background: rgba(229,72,77,.14); border-color: rgba(229,72,77,.4); }
 
-  /* Sign in */
-  .group { margin-bottom: 16px; }
-  label.field { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: #c9d1d9; }
-  .text-input {
-    width: 100%; min-width: 0; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.15);
-    background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 13px; outline: none;
-  }
-  .login .text-input { padding: 10px 12px; font-size: 14px; }
-  .text-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  body.authorized .text-input:focus-visible { outline-color: var(--ok); }
-  /* Browser autofill keeps the dark field instead of its light background. */
-  input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #fff; caret-color: #fff; -webkit-box-shadow: 0 0 0 1000px #151b26 inset; transition: background-color 9999s;
-  }
-  .btn-primary {
-    width: 100%; margin-top: 8px; padding: 12px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800;
-    letter-spacing: 2px; text-transform: uppercase; color: #031018; background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    box-shadow: 0 0 20px rgba(34,211,238,.25);
-  }
-  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .card { padding: 16px; border-radius: 14px; background: rgba(25,25,27,.94); border: 1px solid var(--border); }
+  .hero { position: relative; overflow: hidden; min-height: 122px; padding-bottom: 52px; }
+  .hero h1 { font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; color: #fff; }
+  .hero p { margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .hero svg { position: absolute; left: 16px; right: 16px; bottom: 8px; width: calc(100% - 32px); height: 36px; }
+  .hero path { fill: none; stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .hero .a { stroke: var(--brand); } .hero .b { stroke: var(--purple); opacity: .7; }
+  .hero[data-tone="warn"] { border-color: rgba(245,165,36,.35); } .hero[data-tone="warn"] .a { stroke: var(--warning); }
+  .hero[data-tone="bad"] { border-color: rgba(229,72,77,.4); } .hero[data-tone="bad"] .a { stroke: var(--danger); }
+  .hero[data-tone="live"] { border-color: rgba(var(--brand-rgb),.4); }
+  .hero[data-tone="live"] .a { stroke-dasharray: 60 8; animation: run 1.2s linear infinite; }
+  @keyframes run { to { stroke-dashoffset: -68; } }
 
-  /* Status */
-  .alert-success { color: var(--ok); background: rgba(var(--ok-rgb),.15); border: 1px solid rgba(var(--ok-rgb),.4); border-radius: 8px; margin-bottom: 20px; padding: 12px 14px; font-size: 13px; line-height: 1.4; }
-  .alert-error { color: var(--bad); background: rgba(255,51,68,.12); border: 1px solid rgba(255,51,68,.4); border-radius: 8px; margin-bottom: 20px; padding: 12px 14px; font-size: 13px; line-height: 1.4; }
-  .status-indicator {
-    display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; padding: 12px; border-radius: 8px;
-    font-size: 14px; font-weight: 700; letter-spacing: .5px; color: var(--ok); background: rgba(var(--ok-rgb),.1); border: 1px solid rgba(var(--ok-rgb),.3);
-  }
-  .status-indicator.bad { color: var(--bad); background: rgba(255,51,68,.1); border-color: rgba(255,51,68,.3); }
-  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: pulse 2s ease infinite; }
-  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(.85); } }
-  .info-list { list-style: none; margin-bottom: 24px; }
-  .info-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.08); }
-  .info-item:last-child { border-bottom: none; }
-  .info-label { color: var(--muted); font-weight: 500; }
-  .info-value { color: #fff; font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
-  .info-value a { color: inherit; }
-  .section-title { margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--ok); }
-  .settings { margin-bottom: 0; }
-  .settings .info-item { padding: 8px 0; }
-  .toggle { display: flex; flex: 1; align-items: center; justify-content: space-between; cursor: pointer; }
-  .toggle input { appearance: none; position: relative; width: 34px; height: 20px; border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.15); transition: background .2s; }
-  .toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
-  .toggle input:checked { background: var(--ok); }
-  .toggle input:checked::after { transform: translateX(14px); }
-  .toggle input:focus-visible, .btn-save:focus-visible { outline: 2px solid var(--ok); outline-offset: 1px; }
-  .port-input { width: 96px; }
-  .block { margin-top: 12px; padding: 14px 16px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.09); }
-  .block .info-item { padding: 8px 0; }
-  .block-title { font-size: 14px; font-weight: 700; color: #fff; }
-  .block > div > .info-item:only-child { padding: 0; border-bottom: none; }
-  #pc-games { margin-top: 6px; }
-  .block-body { margin-top: 10px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.08); }
-  .block-body .info-item { border-bottom: none; }
-  .field-row { display: block; margin-top: 8px; font-size: 13px; }
-  .state { margin-top: 10px; font-size: 13px; line-height: 1.4; color: #c9d1d9; }
-  .state:empty { display: none; }
-  .state.bad { color: var(--bad); }
-  .block-msg { margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--ok); }
-  .block-msg:empty { display: none; }
-  .block-msg.error { color: var(--bad); }
-  .forward-row { display: flex; gap: 8px; margin-top: 8px; }
-  .forward-row .text-input { flex: 1; }
-  .btn-save { padding: 7px 16px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: var(--ok); background: rgba(var(--ok-rgb),.12); border: 1px solid rgba(var(--ok-rgb),.4); }
-  .hint { margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-  .hint:empty { display: none; }
-  .btn-secondary {
-    width: 100%; margin-top: 20px; padding: 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-    color: #c9d1d9; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); transition: .2s;
-  }
-  .btn-secondary:hover { color: var(--bad); background: rgba(255,51,68,.15); border-color: rgba(255,51,68,.4); }
-  .footer { margin-top: 20px; text-align: center; color: #484f58; font-size: 11px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 9px; }
+  h2 { font-size: 13px; font-weight: 600; color: #fff; }
+  .count { font: 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--faint); }
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; list-style: none; }
+  .game { display: flex; align-items: center; gap: 7px; height: 100%; min-height: 42px; padding: 8px; border-radius: 9px; cursor: pointer; background: rgba(25,25,27,.94); border: 1px solid var(--border-strong); transition: background .15s, border-color .15s; }
+  .game:hover { border-color: rgba(237,237,237,.28); }
+  .game:has(input:checked) { background: rgba(var(--brand-rgb),.07); border-color: rgba(var(--brand-rgb),.38); }
+  .game:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .game input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .box { display: grid; place-items: center; flex: none; width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--field); }
+  .box svg { width: 11px; height: 11px; opacity: 0; }
+  .game input:checked + .box { background: var(--brand); border-color: var(--brand); } .game input:checked + .box svg { opacity: 1; }
+  .game b { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--muted); }
+  .game input:checked ~ b { color: #fff; }
+  .game span:last-child { font-size: 11px; color: var(--faint); }
+
+  .console { margin-top: 12px; padding: 12px 12px 13px; }
+  label.field { display: block; font-size: 13px; color: var(--faint); } label.field b { font-weight: 600; color: #fff; }
+  .field-row { display: flex; gap: 6px; margin-top: 4px; }
+  input.text { flex: 1; min-width: 0; width: 100%; height: 36px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--field); color: #fff; font: inherit; font-size: 13px; }
+  input.text::placeholder { color: #78787e; }
+  input.text:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-text-fill-color: #fff; caret-color: #fff; -webkit-box-shadow: 0 0 0 1000px #202022 inset; transition: background-color 9999s; }
+  .btn { height: 36px; padding: 0 16px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: #111; background: var(--text); }
+  .btn:hover { background: #fff; } .btn:disabled { opacity: .6; cursor: wait; }
+  .hint { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--muted); } .hint:empty { display: none; }
+  .hint.bad { color: var(--danger); }
+  .msg { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--brand); } .msg:empty { display: none; } .msg.error { color: var(--danger); }
+  details { margin-top: 8px; } summary { display: inline; cursor: pointer; list-style: none; font-size: 12px; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; }
+  summary::-webkit-details-marker { display: none; } summary:hover { color: var(--text); } summary::after { content: " ›"; } details[open] summary::after { content: " ⌄"; }
+  details .field { margin-top: 10px; } .short { max-width: 110px; }
+
+  .login { margin: auto 0; } .login .card { padding: 22px 20px; }
+  .login h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: #fff; } .login p.sub { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
+  .login .group { margin-bottom: 12px; } .login .field { margin-bottom: 4px; color: var(--text); } .login input.text { height: 40px; } .login .btn { width: 100%; height: 40px; margin-top: 4px; }
+  .alert { margin-bottom: 14px; padding: 9px 12px; border-radius: 9px; font-size: 13px; line-height: 1.4; color: var(--danger); background: rgba(229,72,77,.12); border: 1px solid rgba(229,72,77,.4); }
+
+  footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 24px; font-size: 12px; color: var(--faint); }
+  footer span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link { padding: 4px 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--faint); text-decoration: underline; text-underline-offset: 2px; } .link:hover { color: var(--text); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hidden { display: none !important; }
+  @media (max-width: 340px) { .games { grid-template-columns: 1fr; } .page { padding-inline: 14px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-  <div class="container">
-  <main class="card" id="card">
-    <div class="brand">
-      <div class="brand-badge">Telemetria de sim racing</div>
-      <h1 class="brand-title">SIMTRACEHUB AGENT</h1>
-      <p class="sub" id="login-sub">Entre para autorizar o agent deste computador</p>
-    </div>
+<div class="page">
+  <header>
+    <a class="logo" id="site" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="155 160 920 920" fill="none" stroke="#a1a1a6" stroke-width="62" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="160" y="165" width="910" height="910" rx="150" fill="#232325" stroke="rgba(237,237,237,.16)" stroke-width="10"/><path d="M300 772 L700 772 C740 772 760 755 768 725 L812 560 C818 540 832 530 855 530 L925 530 A50 50 0 0 0 925 430 L430 430 C375 430 345 470 345 510 C345 560 380 600 430 600 L535 600 C560 600 572 625 572 650 C572 680 555 700 530 700 L300 700 A36 36 0 0 0 300 772 Z"/><path d="M450 520 L715 520 L655 700"/></svg>
+      <span>SimTrace<span class="hub">Hub</span> <small>Agent</small></span>
+    </a>
+    <span class="pill hidden" id="pill" role="status"></span>
+  </header>
 
-    <section id="login" class="login hidden">
-      <div id="login-error" class="alert-error hidden" role="alert"></div>
+  <main id="login" class="login hidden">
+    <div class="card">
+      <h1>Entrar</h1>
+      <p class="sub">Use a sua conta do SimTraceHub para autorizar este computador.</p>
+      <div id="login-error" class="alert hidden" role="alert"></div>
       <form id="login-form" autocomplete="on">
-        <div class="group">
-          <label class="field" for="email">E-mail</label>
-          <input class="text-input" id="email" type="email" placeholder="piloto@exemplo.com" autocomplete="username" required>
-        </div>
-        <div class="group">
-          <label class="field" for="password">Senha</label>
-          <input class="text-input" id="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
-        </div>
-        <button class="btn-primary" id="login-btn" type="submit">Autorizar agent</button>
+        <div class="group"><label class="field" for="email">E-mail</label><input class="text" id="email" type="email" autocomplete="username" required></div>
+        <div class="group"><label class="field" for="password">Senha</label><input class="text" id="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn" id="login-btn" type="submit">Autorizar agente</button>
       </form>
+    </div>
+  </main>
+
+  <main id="status" class="hidden">
+    <section class="card hero" id="hero">
+      <h1 id="hero-title"></h1>
+      <p id="hero-text" role="status"></p>
+      <svg viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><path class="b" d="M0 33 L28 32 L46 21 L66 20 L82 31 L104 32 L128 18 L152 16 L170 28 L194 29 L212 21 L236 20 L256 32 L300 33"/><path class="a" d="M0 31 L28 29 L46 12 L66 10 L82 26 L104 28 L128 6 L152 4 L170 23 L194 25 L212 13 L236 11 L256 31 L300 31"/></svg>
     </section>
 
-    <section id="status" class="hidden">
-      <div id="status-alert" class="alert-success hidden" role="status">Agent autorizado com sucesso!</div>
-      <div id="pill" class="status-indicator"><span class="status-dot"></span><span id="pill-text"></span></div>
-      <ul class="info-list">
-        <li class="info-item"><span class="info-label">Status</span><span class="info-value" id="s-status"></span></li>
-        <li class="info-item"><span class="info-label">Conta</span><span class="info-value" id="s-account"></span></li>
-        <li class="info-item"><span class="info-label">Servidor</span><span class="info-value"><a id="s-server" target="_blank" rel="noopener noreferrer"></a></span></li>
-        <li class="info-item"><span class="info-label">Versão do agent</span><span class="info-value" id="s-version"></span></li>
-      </ul>
+    <div class="row"><h2 id="games-title">Gravar</h2><span class="count" id="count"></span></div>
+    <ul class="games" id="games" aria-labelledby="games-title"></ul>
+    <p class="msg" id="msg-games" role="status"></p>
 
-      <h2 class="section-title">Configurações</h2>
-
-      <section class="block" data-block="pc">
-        <h3 class="block-title">Jogos neste PC</h3>
-        <p class="hint">Ligue os jogos que o agent deve gravar.</p>
-        <div id="pc-games"></div>
-        <p class="block-msg" role="status"></p>
-      </section>
-
-      <section class="block" data-block="console">
-        <h3 class="block-title">Console (PS5 ou Xbox)</h3>
-        <p class="hint">Vale para o F1 25 e o Gran Turismo 7. Deixe vazio se você só joga neste PC.</p>
-        <form class="field-row" id="console-form">
-          <label class="info-label" for="console-ip">IP do console</label>
-          <div class="forward-row">
-            <input class="text-input" id="console-ip" placeholder="192.168.0.20" autocomplete="off" spellcheck="false">
-            <button class="btn-save" type="submit">Salvar</button>
-          </div>
+    <section class="card console">
+      <form id="console-form">
+        <label class="field" for="console-ip"><b>IP do console</b> · F1 25 e GT7</label>
+        <div class="field-row"><input class="text" id="console-ip" placeholder="192.168.0.20" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Salvar</button></div>
+      </form>
+      <p class="msg" id="msg-console" role="status"></p>
+      <p class="hint" id="pc-ip"></p>
+      <p class="hint" id="f1-status"></p>
+      <p class="hint" id="gt7-status"></p>
+      <details id="ports">
+        <summary>Portas UDP do F1 25 (<span id="port-label">20777</span>)</summary>
+        <form id="port-form">
+          <label class="field" for="f1-port">Porta em que o F1 25 envia</label>
+          <div class="field-row"><input class="text short" id="f1-port" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+          <label class="field" for="f1-forward">Repassar para outros programas</label>
+          <div class="field-row"><input class="text" id="f1-forward" placeholder="20778, 20779" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Salvar</button></div>
         </form>
-        <p class="block-msg" role="status"></p>
-      </section>
-
-      <section class="block" data-block="f1-25">
-        <div id="f1-game"></div>
-        <div class="block-body" id="f1-body">
-          <div class="info-item">
-            <label class="info-label" for="f1-port">Porta UDP</label>
-            <input class="text-input port-input" id="f1-port" inputmode="numeric" maxlength="5" autocomplete="off">
-          </div>
-          <form class="field-row" id="f1-forward-form">
-            <label class="info-label" for="f1-forward">Repassar para outros programas (portas)</label>
-            <div class="forward-row">
-              <input class="text-input" id="f1-forward" placeholder="20778, 20779" autocomplete="off" spellcheck="false">
-              <button class="btn-save" type="submit">Salvar</button>
-            </div>
-          </form>
-          <p class="hint" id="pc-ip"></p>
-          <p class="state" id="f1-status" role="status"></p>
-        </div>
-        <p class="block-msg" role="status"></p>
-      </section>
-
-      <section class="block" data-block="gt7">
-        <div id="gt7-game"></div>
-        <div class="block-body" id="gt7-body">
-          <p class="hint">Só no PlayStation. Não é preciso ligar nada no jogo: a pista é reconhecida na primeira volta completa.</p>
-          <p class="state" id="gt7-status" role="status"></p>
-        </div>
-        <p class="block-msg" role="status"></p>
-      </section>
-
-      <button class="btn-secondary" id="logout" type="button">Trocar conta / Sair</button>
+        <p class="msg" id="msg-ports" role="status"></p>
+      </details>
     </section>
   </main>
-  <div class="footer">SimTraceHub · Gateway local seguro</div>
-  </div>
+
+  <footer id="footer" class="hidden">
+    <span id="account"></span>
+    <button class="link" id="logout" type="button">Sair</button>
+  </footer>
+</div>
 
 <script>
 (() => {
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (id) => document.getElementById(id);
+  // Short name and where each game runs, as shown in the grid.
+  const GAMES = { ams2: ["", "PC"], ac: ["", "PC"], acc: ["AC Competizione", "PC"], iracing: ["", "PC"], r3e: ["", "PC"], "f1-25": ["", "Console"], gt7: ["", "PS5"] };
   let state = null;
   let justSignedIn = false;
 
@@ -225,79 +181,105 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Não foi possível falar com o agent.");
+    if (!res.ok) throw new Error(data.error || "Não foi possível falar com o agente.");
     return data;
   }
 
   function show(err, el) { el.textContent = err || ""; el.classList.toggle("hidden", !err); }
+  /** Only touches the page when the text changes, so screen readers do not repeat it. */
+  function put(id, text) { const el = $(id); if (el.textContent !== text) el.textContent = text; }
+
+  /** Headline, explanation and tone of the state of the agent. */
+  function headline(s) {
+    const on = s.games.filter((g) => g.enabled);
+    const gt7 = s.gt7Status || "";
+    const queue = (s.statusText.match(/\d+ lote\(s\) na fila/) || [""])[0];
+    if (!s.connected) return ["Sem conexão", "Suas voltas ficam guardadas neste PC e sobem quando a conexão voltar.", "bad"];
+    if (s.f1Error && on.some((g) => g.code === "f1-25")) return ["Porta do F1 25 ocupada", "Outro programa está usando a porta " + s.f1UdpPort + ". Feche-o ou troque a porta abaixo.", "bad"];
+    if (on.length === 0) return ["Nenhum jogo ligado", "Marque abaixo os jogos que o agente deve gravar.", "warn"];
+    if (s.currentGame) {
+      const driving = /gravando/.test(s.statusText);
+      const isGt7 = /Gran Turismo/.test(s.currentGame);
+      if (isGt7 && /^Pista não reconhecida/.test(gt7)) return ["Pista não reconhecida", "Esta sessão não será enviada.", "warn"];
+      if (isGt7 && /^Reconhecendo/.test(gt7)) return ["Reconhecendo a pista", "Complete uma volta. Os dados ficam guardados até lá.", "live"];
+      if (driving) {
+        const lap = (s.statusText.match(/volta (\d+)/) || [])[1];
+        return ["Gravando", s.currentGame + (lap && lap !== "0" ? " · volta " + lap : "") + (queue ? " · " + queue : ""), "live"];
+      }
+      return ["Aguardando a pista", s.currentGame + " está aberto. Vá para a pista para começar a gravar.", ""];
+    }
+    if (queue) return ["Enviando suas voltas", queue.charAt(0).toUpperCase() + queue.slice(1) + ".", "live"];
+    if (justSignedIn) return ["Agente autorizado", "Abra um jogo ligado e vá para a pista. As voltas sobem sozinhas.", ""];
+    return ["Pronto para gravar", "Abra um jogo ligado e vá para a pista. As voltas sobem sozinhas.", ""];
+  }
 
   function render(s, full) {
     state = s;
-    document.body.classList.toggle("authorized", s.paired);
     $("login").classList.toggle("hidden", s.paired);
-    $("login-sub").classList.toggle("hidden", s.paired);
     $("status").classList.toggle("hidden", !s.paired);
+    $("footer").classList.toggle("hidden", !s.paired);
+    $("pill").classList.toggle("hidden", !s.paired);
+    $("site").href = s.webBaseUrl;
     if (!s.paired) {
-      if (full) { $("email").value = s.accountEmail || ""; }
+      if (full) $("email").value = s.accountEmail || "";
       return;
     }
-    $("status-alert").classList.toggle("hidden", !justSignedIn);
-    const pill = $("pill");
-    pill.className = "status-indicator" + (s.connected ? "" : " bad");
-    $("pill-text").textContent = s.connected ? "Agent autorizado e conectado" : "Agent autorizado, sem conexão";
-    $("s-status").textContent = s.connected ? "Autorizado" : "Sem conexão com a plataforma";
-    $("s-account").textContent = s.accountEmail || "—";
-    $("s-server").textContent = s.webBaseUrl.replace(/\/$/, "");
-    $("s-server").href = s.webBaseUrl;
-    $("s-version").textContent = "v" + s.version;
+    put("pill", s.connected ? "Online" : "Sem conexão");
+    $("pill").classList.toggle("bad", !s.connected);
+    const [title, text, tone] = headline(s);
+    put("hero-title", title);
+    put("hero-text", text);
+    $("hero").dataset.tone = tone;
+    put("account", (s.accountEmail ? s.accountEmail + " · " : "") + "v" + s.version);
+    put("count", s.games.filter((g) => g.enabled).length + "/" + s.games.length + " ligados");
+
     const on = (code) => s.games.some((g) => g.code === code && g.enabled);
     const pc = s.pcAddresses || [];
     const hasConsole = !!s.f1ConsoleIp;
-    $("pc-ip").textContent = hasConsole && pc.length ? "No jogo do console, use o IP deste PC: " + pc.join(" ou ") : "";
-    $("f1-body").classList.toggle("hidden", !on("f1-25"));
-    $("gt7-body").classList.toggle("hidden", !on("gt7"));
-    $("f1-status").textContent = s.f1Error ? "Porta indisponível: " + s.f1Error : s.f1ConsoleStatus || "";
-    $("f1-status").classList.toggle("bad", !!s.f1Error);
-    $("gt7-status").textContent = hasConsole ? s.gt7Status || "" : "Informe o IP do console acima.";
+    put("pc-ip", hasConsole && on("f1-25") && pc.length ? "No F1 25 do console, use o IP deste PC: " + pc.join(" ou ") : "");
+    put("f1-status", on("f1-25") && s.f1ConsoleStatus ? "F1 25: " + s.f1ConsoleStatus : "");
+    put("gt7-status", hasConsole && on("gt7") && s.gt7Status ? "GT7: " + s.gt7Status : "");
+    put("port-label", String(s.f1UdpPort));
+    $("f1-status").classList.toggle("bad", /não reconhecido|mas o IP informado/.test(s.f1ConsoleStatus || ""));
     if (!full) return;
 
-    const home = { "f1-25": $("f1-game"), gt7: $("gt7-game") };
-    document.querySelectorAll("[data-game]").forEach((r) => r.remove());
-    for (const g of s.games) {
-      const row = document.createElement("div");
-      row.className = "info-item";
-      row.dataset.game = g.code;
+    const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.code : undefined;
+    $("games").replaceChildren(...s.games.map((g) => {
+      const [short, where] = GAMES[g.code] || ["", ""];
+      const item = document.createElement("li");
       const label = document.createElement("label");
-      label.className = "toggle";
-      const name = document.createElement("span");
-      name.className = home[g.code] ? "block-title" : "info-label";
-      name.textContent = g.name;
+      label.className = "game";
       const input = document.createElement("input");
       input.type = "checkbox";
       input.checked = g.enabled;
-      input.addEventListener("change", () => save(home[g.code] ? g.code : "pc", { games: { [g.code]: input.checked } }));
-      label.append(name, input);
-      row.append(label);
-      (home[g.code] || $("pc-games")).append(row);
-    }
+      input.dataset.code = g.code;
+      input.addEventListener("change", async () => { if (!(await save("games", { games: { [g.code]: input.checked } }, ""))) input.checked = !input.checked; });
+      const box = document.createElement("span");
+      box.className = "box";
+      box.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="#0b1f1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2 5 8.7 9.5 3.6"/></svg>';
+      const name = document.createElement("b");
+      name.textContent = short || g.name;
+      const tag = document.createElement("span");
+      tag.textContent = where;
+      label.append(input, box, name, tag);
+      item.append(label);
+      return item;
+    }));
+    if (focused) document.querySelector('[data-code="' + focused + '"]').focus();
     $("f1-port").value = s.f1UdpPort;
     $("f1-forward").value = s.f1ForwardPorts.join(", ");
     $("console-ip").value = s.f1ConsoleIp || "";
   }
 
-  /** Message inside the block the user is editing. */
+  /** Message next to what the user is editing. */
   function msg(block, text, failed) {
-    document.querySelectorAll(".block-msg").forEach((m) => { m.textContent = ""; });
-    const el = document.querySelector('[data-block="' + block + '"] .block-msg');
-    if (!el) return;
-    el.textContent = text;
-    el.classList.toggle("error", !!failed);
+    for (const b of ["games", "console", "ports"]) { $("msg-" + b).textContent = b === block ? text : ""; $("msg-" + b).classList.toggle("error", b === block && !!failed); }
   }
 
   /** On failure what was typed stays in the field, to be corrected. */
-  async function save(block, update) {
-    try { render(await call("POST", "/api/settings", update), true); msg(block, "Salvo", false); }
-    catch (e) { msg(block, e.message, true); }
+  async function save(block, update, done = "Salvo") {
+    try { render(await call("POST", "/api/settings", update), true); msg(block, done, false); return true; }
+    catch (e) { msg(block, e.message, true); return false; }
   }
 
   $("login-form").addEventListener("submit", async (e) => {
@@ -307,9 +289,7 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
     btn.textContent = "Autorizando…";
     show("", $("login-error"));
     try {
-      const s = await call("POST", "/api/login", {
-        email: $("email").value, password: $("password").value, apiBaseUrl: null,
-      });
+      const s = await call("POST", "/api/login", { email: $("email").value, password: $("password").value, apiBaseUrl: null });
       $("password").value = "";
       justSignedIn = true;
       render(s, true);
@@ -317,31 +297,30 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
       show(err.message, $("login-error"));
     } finally {
       btn.disabled = false;
-      btn.textContent = "Autorizar agent";
+      btn.textContent = "Autorizar agente";
     }
   });
 
-  $("f1-port").addEventListener("change", () => save("f1-25", { f1UdpPort: Number($("f1-port").value) || 0 }));
-  $("f1-forward-form").addEventListener("submit", (e) => {
+  $("port-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = $("f1-forward").value.trim();
     const ports = text ? text.split(/[\s,;]+/).filter(Boolean).map(Number) : [];
-    if (ports.some((p) => !Number.isInteger(p))) { msg("f1-25", "Use números de porta separados por vírgula.", true); return; }
-    save("f1-25", { f1ForwardPorts: ports });
+    if (ports.some((p) => !Number.isInteger(p))) { msg("ports", "Use números de porta separados por vírgula.", true); return; }
+    save("ports", { f1UdpPort: Number($("f1-port").value) || 0, f1ForwardPorts: ports });
   });
   $("console-form").addEventListener("submit", (e) => {
     e.preventDefault();
     save("console", { f1ConsoleIp: $("console-ip").value.trim() });
   });
   $("logout").addEventListener("click", async () => {
-    if (!confirm("Desconectar este computador da sua conta? Lotes ainda não enviados ficam guardados.")) return;
+    if (!confirm("Desconectar este computador da sua conta? As voltas ainda não enviadas ficam guardadas.")) return;
     justSignedIn = false;
     msg("", "", false);
     render(await call("POST", "/api/logout"), true);
   });
 
-  call("GET", "/api/state").then((s) => render(s, true)).catch((e) => {
-    document.body.innerHTML = "<p style='color:#a1a1a6;text-align:center'>" + "Não foi possível falar com o agent. Abra esta página pelo ícone do SimTraceHub Agent." + "</p>";
+  call("GET", "/api/state").then((s) => render(s, true)).catch(() => {
+    document.querySelector(".page").innerHTML = "<p style='margin:auto;color:#a1a1a6;text-align:center'>Não foi possível falar com o agente. Abra esta página pelo ícone do SimTraceHub Agent.</p>";
   });
   setInterval(() => {
     if (!state || !state.paired) return;

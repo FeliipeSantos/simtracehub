@@ -26,11 +26,15 @@ export type ChannelId =
   | "tyreFL"
   | "tyreFR"
   | "tyreRL"
-  | "tyreRR";
+  | "tyreRR"
+  /** Seconds against the reference lap (computed, see lap-analysis). */
+  | "delta";
 
 /** Telemetry of one lap, ready for charts: x is the distance from the line (or seconds when no position exists). */
 export type LapTrace = {
   x: number[];
+  /** Seconds driven since the start of the lap (pauses do not count). */
+  time: number[];
   axis: "distance" | "time";
   channels: Partial<Record<ChannelId, (number | null)[]>>;
   /** Steering unit: normalised input in % (most games) or wheel angle in degrees (iRacing, R3E). */
@@ -43,7 +47,7 @@ export type LapTrace = {
 const finite = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
 /** Points kept per lap for the charts (the packed lap has every sample). */
-const CHART_POINTS = 3000;
+const CHART_POINTS = 12000;
 
 /** Loads (and caches) the telemetry of each requested lap, reporting download/decode progress per lap. */
 export function useLapTraces(refs: LapRef[]) {
@@ -102,6 +106,7 @@ export function buildTrace(s: TelemetrySeries): LapTrace {
 
   return {
     x,
+    time: drivenTime(s.time),
     axis,
     samples: n,
     path,
@@ -119,6 +124,21 @@ export function buildTrace(s: TelemetrySeries): LapTrace {
       tyreRR: ch.tyreTempRR,
     },
   };
+}
+
+/** Nothing is recorded while the game is paused: a hole longer than this is not driving time. */
+const PAUSE = 2;
+
+function drivenTime(iso: string[]): number[] {
+  let total = 0;
+  let last = NaN;
+  return iso.map((t) => {
+    const now = Date.parse(t) / 1000;
+    const step = now - last;
+    if (step > 0 && step <= PAUSE) total += step;
+    last = now;
+    return total;
+  });
 }
 
 /** Lap distance published by the game, from 0 at the line. Null when missing or not plausible. */

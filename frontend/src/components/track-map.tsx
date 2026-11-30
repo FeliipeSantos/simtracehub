@@ -9,6 +9,17 @@ const MAX_ZOOM = 20;
 
 type View = { k: number; tx: number; ty: number };
 
+export type MapColor = "lap" | "speed" | "pedals" | "delta";
+
+const COLOR_NAMES: Record<MapColor, string> = { lap: "Cor da volta", speed: "Velocidade", pedals: "Acelerador e freio", delta: "Ganho e perda" };
+
+/** Colour of each stretch of the first lap. */
+function stretchColor(mode: MapColor, v: { speed: number; throttle: number; brake: number; change: number }, min: number, max: number): string {
+  if (mode === "speed") return `hsl(${Math.round(((v.speed - min) / Math.max(1, max - min)) * 220)} 85% 55%)`;
+  if (mode === "pedals") return v.brake >= 5 ? "#e5484d" : v.throttle >= 20 ? "#4cc38a" : "#8b949e";
+  return v.change > 0.002 ? "#e5484d" : v.change < -0.002 ? "#4cc38a" : "#8b949e";
+}
+
 /**
  * Top-down path of the shown laps, from the positions the game records. The first lap is drawn with a glow.
  * Mouse wheel zooms at the cursor, left drag pans, hovering moves the shared cursor (charts follow), double click resets.
@@ -18,13 +29,17 @@ export function TrackMap({
   hover,
   onHover,
   limits,
+  positions,
 }: {
   laps: ShownLap[];
   hover: number | null;
   onHover: (x: number | null) => void;
   /** Registered track limits (left/right edges as [x, z] world points), drawn under the laps. */
   limits?: { left: number[][]; right: number[][] } | null;
+  /** Where each car is (x on its own lap), by lap key. Without it every lap follows `hover`. */
+  positions?: Record<string, number> | null;
 }) {
+  const [color, setColor] = useState<MapColor>("lap");
   const svgRef = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ k: 1, tx: 0, ty: 0 });
   const [pan, setPan] = useState<{ x: number; y: number; view: View } | null>(
@@ -105,6 +120,38 @@ export function TrackMap({
     });
   }, [withPath, fit]);
 
+  // Stretches of the first lap, coloured by the chosen figure.
+  const available = useMemo(() => {
+    const has = (c: "speed" | "throttle" | "brake" | "delta") => withPath[0]?.trace.channels[c]?.some((v) => v !== null && Number.isFinite(v));
+    const out: MapColor[] = ["lap"];
+    if (has("speed")) out.push("speed");
+    if (has("throttle") && has("brake")) out.push("pedals");
+    if (has("delta") && laps.length > 1) out.push("delta");
+    return out;
+  }, [withPath, laps.length]);
+  const mode = available.includes(color) ? color : "lap";
+  const stretches = useMemo(() => {
+    const first = paths[0];
+    if (!first || mode === "lap") return [];
+    const { speed, throttle, brake, delta } = first.lap.trace.channels;
+    const at = (c: (number | null)[] | undefined, i: number) => c?.[i] ?? 0;
+    const speeds = first.pts.map((p) => at(speed, p.i));
+    const min = speeds.reduce((a, b) => Math.min(a, b), Infinity);
+    const max = speeds.reduce((a, b) => Math.max(a, b), -Infinity);
+    const size = Math.max(2, Math.ceil(first.pts.length / 400));
+    const out: { d: string; stroke: string }[] = [];
+    for (let k = 0; k + 1 < first.pts.length; k += size) {
+      const part = first.pts.slice(k, k + size + 1);
+      const mid = part[part.length >> 1].i;
+      const change = at(delta, part[part.length - 1].i) - at(delta, part[0].i);
+      out.push({
+        d: part.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(""),
+        stroke: stretchColor(mode, { speed: at(speed, mid), throttle: at(throttle, mid), brake: at(brake, mid), change }, min, max),
+      });
+    }
+    return out;
+  }, [paths, mode]);
+
   if (!fit || paths.length === 0) {
     return (
       <div className="flex h-full min-h-[320px] items-center justify-center rounded-xl border border-border bg-bg-elevated p-6 text-center text-sm text-muted">
@@ -156,6 +203,22 @@ export function TrackMap({
 
   return (
     <div className="relative h-full min-h-[320px]">
+      {available.length > 1 && (
+        <label className="absolute top-2 left-2 z-10 text-xs text-muted">
+          <span className="sr-only">Cor do traçado</span>
+          <select
+            value={mode}
+            onChange={(e) => setColor(e.target.value as MapColor)}
+            className="rounded border border-border bg-surface/90 px-1.5 py-1 text-xs text-text"
+          >
+            {available.map((m) => (
+              <option key={m} value={m}>
+                {COLOR_NAMES[m]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <svg
         ref={svgRef}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
@@ -226,9 +289,12 @@ export function TrackMap({
               />
             );
           })}
+          {stretches.map((s, i) => (
+            <path key={i} d={s.d} fill="none" stroke={s.stroke} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          ))}
           {hover !== null &&
             paths.map(({ lap }) => {
-              const idx = nearestIndex(lap.trace.x, hover);
+              const idx = nearestIndex(lap.trace.x, positions?.[lap.key] ?? hover);
               const x = lap.trace.path!.a[idx];
               const y = lap.trace.path!.b[idx];
               if (idx < 0 || x === null || y === null) return null;

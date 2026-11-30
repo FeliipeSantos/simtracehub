@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <InvariantGlobalization>true</InvariantGlobalization>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
-    <Version>0.4.4</Version>
+    <Version>0.4.6</Version>
     <Company>SimTraceHub</Company>
     <Product>SimTraceHub Agent</Product>
     <Copyright>SimTraceHub</Copyright>

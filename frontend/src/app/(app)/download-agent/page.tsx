@@ -16,6 +16,12 @@ const AGENT_RED = "#e5484d";
 
 /** Release notes of each published version (newest first). */
 const CHANGELOG: Record<string, string[]> = {
+  "0.4.6": [
+    "Página do agente com o visual do site, jogos em grade e o estado da gravação em destaque.",
+  ],
+  "0.4.5": [
+    "GT7: o acelerador gravado é o do pedal, sem os cortes e blips automáticos das trocas de marcha.",
+  ],
   "0.4.4": [
     "ACC: tempo por setor também na primeira volta cronometrada, depois da saída dos boxes.",
   ],

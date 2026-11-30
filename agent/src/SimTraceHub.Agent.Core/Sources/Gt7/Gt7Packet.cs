@@ -126,7 +126,8 @@ public readonly record struct Gt7Packet
             Loading = (flags & 4) != 0,
             // Low nibble: 0 = reverse, 15 = neutral.
             Gear = (d[0x90] & 0x0F) switch { 0 => -1, 15 => 0, var g => g },
-            Throttle = d[0x91] / 255f,
+            // The pedal. 0x91 is what the engine gets: cut on upshifts and by the TCS, blipped on downshifts.
+            Throttle = d[0x13C] / 255f,
             Brake = d[0x92] / 255f,
             CarCode = (int)U32(d, 0x124),
             WheelRotation = F(d, 0x128),

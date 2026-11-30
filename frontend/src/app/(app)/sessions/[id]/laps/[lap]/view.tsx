@@ -5,12 +5,15 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChartStack, LegendKey, SeriesChip, TraceChart, type ChartSeries, type Domain, type ShownLap } from "@/components/trace-charts";
 import { AddLapModal } from "@/components/add-lap-modal";
+import { CursorPanel, InsightList, Panel, ReplayBar, SegmentTable, SummaryTable, type SyncMode } from "@/components/lap-analysis";
 import { LapConditions } from "@/components/lap-conditions";
 import { TrackMap } from "@/components/track-map";
 import { cx, ErrorState, Loading, Skeleton } from "@/components/ui";
 import { useUnits, useUser } from "@/components/user-context";
 import { api, useApi } from "@/lib/api";
 import { displayName, lapTimePadded, sectorNote, sectorTime, sessionTypeLabel, simulatorName } from "@/lib/format";
+import { alignTo, deltaAgainst, interpolate, segmentAt, segmentsOf, segmentStats, summarize, type Segment } from "@/lib/lap-analysis";
+import { lapInsights } from "@/lib/lap-insights";
 import { lapKey, tracesToCsv, useLapTraces, type LapRef } from "@/lib/lap-trace";
 import type { LoadProgress } from "@/lib/packed-telemetry";
 import type { Lap, LapCandidate, SessionDetail, SessionSummary, TrackLimits } from "@/types/api";
@@ -25,8 +28,9 @@ const TYRES = [
   { channel: "tyreRR", name: "TD", short: "RR", color: "#e5484d", title: "Traseiro direito" },
 ] as const;
 
-type ChartId = "speed" | "pedals" | "engine" | "steer" | "tyres";
+type ChartId = "delta" | "speed" | "pedals" | "engine" | "steer" | "tyres";
 const CHART_NAMES: Record<ChartId, string> = {
+  delta: "Delta de tempo",
   speed: "Velocidade",
   pedals: "Acelerador e freio",
   engine: "Marcha e RPM",
@@ -60,6 +64,8 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   const [adding, setAdding] = useState(false);
   // Laps added from other sessions (lap + session), keyed like the refs.
   const [extra, setExtra] = useState<Record<string, LapInfo>>({});
+  const [sync, setSync] = useState<SyncMode>("place");
+  const [playing, setPlaying] = useState(false);
   const { traces, progress } = useLapTraces(refs);
 
   // A lap requested through ?add= joins the comparison once its details arrive.
@@ -120,7 +126,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
     return extra[lapKey(r)];
   }
 
-  const shown: ShownLap[] = useMemo(() => {
+  const loaded: ShownLap[] = useMemo(() => {
     const out: ShownLap[] = [];
     refs.forEach((r, i) => {
       const t = traces[lapKey(r)];
@@ -131,6 +137,32 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
     });
     return out;
   }, [refs, traces, detail.data, extra, sessionId]);
+
+  // Everything that compares laps: where each one is on the reference, the running delta and the figures per segment.
+  const analysis = useMemo(() => {
+    const ref = loaded.find((l) => l.key === refKey) ?? loaded[0];
+    if (!ref || ref.trace.samples < 50) return null;
+    const segments = segmentsOf(ref.trace);
+    const aligned = Object.fromEntries(loaded.map((l) => [l.key, alignTo(l.trace, ref.trace)]));
+    return {
+      ref,
+      segments,
+      aligned,
+      laps: loaded.map((l) =>
+        loaded.length > 1
+          ? { ...l, trace: { ...l.trace, channels: { ...l.trace.channels, delta: deltaAgainst(l.trace, ref.trace, aligned[l.key]) } } }
+          : l,
+      ),
+      stats: Object.fromEntries(loaded.map((l) => [l.key, segmentStats(l.trace, aligned[l.key], segments)])),
+      summaries: Object.fromEntries(loaded.map((l) => [l.key, summarize(l.trace)])),
+    };
+  }, [loaded, refKey]);
+  const shown = analysis?.laps ?? loaded;
+  const mainKey = lapKey({ sessionId, lapNumber });
+  const insights = useMemo(() => {
+    const l = loaded.find((x) => x.key === mainKey);
+    return l ? lapInsights(l.trace) : [];
+  }, [loaded, mainKey]);
 
   if (detail.loading && !detail.data) return <Loading />;
   if (detail.error) {
@@ -181,6 +213,13 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
 
   const charts: { id: ChartId; title: string; legend?: ReactNode; legendLayout?: "inline" | "grouped"; height?: number; series: ChartSeries[] }[] = [
     {
+      id: "delta",
+      title: "Delta de tempo contra a referência (s)",
+      legend: <span>acima de zero: perdendo tempo</span>,
+      height: 90,
+      series: [{ channel: "delta", name: "", unit: " s", decimals: 3, minSpan: 0.2 }],
+    },
+    {
       id: "speed",
       title: units === "imperial" ? "Velocidade (mph)" : "Velocidade (km/h)",
       series: [{ channel: "speed", name: "", unit: units === "imperial" ? " mph" : " km/h", map: toSpeed }],
@@ -225,6 +264,43 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   const hasData = (c: (typeof charts)[number]) =>
     shown.some((l) => c.series.some((x) => l.trace.channels[x.channel]?.some((v) => v !== null && Number.isFinite(v))));
   const available = charts.filter(hasData);
+
+  // Cursor: a place on the main lap. The other laps are at the same place of the track, or at the same instant.
+  const mainShown = shown.find((l) => l.key === mainKey);
+  const positions: Record<string, number> | null =
+    hover === null || !analysis || !mainShown
+      ? null
+      : Object.fromEntries(
+          shown.map((l) => {
+            if (l.key === mainKey) return [l.key, hover];
+            if (sync === "time") return [l.key, interpolate(l.trace.time, l.trace.x, interpolate(mainShown.trace.x, mainShown.trace.time, hover))];
+            return [l.key, interpolate(analysis.aligned[l.key], l.trace.x, interpolate(mainShown.trace.x, analysis.aligned[mainKey], hover))];
+          }),
+        );
+  // Segments are measured on the reference lap; the charts and the cursor, on the main one.
+  const toMain = (x: number) => (analysis && mainShown ? interpolate(analysis.aligned[mainKey], mainShown.trace.x, x) : x);
+  const toRef = (x: number) => (analysis && mainShown ? interpolate(mainShown.trace.x, analysis.aligned[mainKey], x) : x);
+  const mainSegments: Segment[] = (analysis?.segments ?? []).map((g) => ({ ...g, from: toMain(g.from), to: toMain(g.to) }));
+  const activeSegment = hover === null ? undefined : segmentAt(analysis?.segments ?? [], toRef(hover))?.label;
+  // In the charts every lap is drawn at the place of the track of the main lap, so the cursor reads the same place on all.
+  const chartLaps = shown.map((l) =>
+    l.key === mainKey || !analysis ? l : { ...l, trace: { ...l.trace, x: Array.from(analysis.aligned[l.key], toMain) } },
+  );
+  const speedOf = toSpeed ?? ((v: number) => v);
+  const speedUnit = units === "imperial" ? "mph" : "km/h";
+
+  /** Zooms the charts to a stretch, with some room around it. */
+  function focus(from: number, to: number) {
+    const room = Math.max(40, (to - from) * 0.25);
+    setZoom([Math.max(0, from - room), Math.min(maxX, to + room)]);
+    setHover(from);
+    document.getElementById("lap-charts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const best = detail.data.laps
+    .filter((l) => l.isValid && (l.lapTimeMs ?? 0) > 0 && l.lapNumber !== lapNumber)
+    .sort((a, b) => a.lapTimeMs! - b.lapTimeMs!)[0];
+  const canCompare = best && refs.length < MAX_LAPS && !refs.some((r) => !r.lapId && r.sessionId === sessionId && r.lapNumber === best.lapNumber);
   const visible = available.filter((c) => !hidden.includes(c.id));
 
   function flash(text: string) {
@@ -420,6 +496,19 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
             >
               Compartilhar
             </ToolButton>
+            {canCompare && (
+              <ToolButton
+                iconSize={15}
+                icon={<path d="M16 3h5v5M8 21H3v-5M21 3l-7 7M3 21l7-7" />}
+                onClick={() => {
+                  const r: LapRef = { sessionId, lapNumber: best.lapNumber };
+                  setRefs((cur) => [...cur, r]);
+                  setRefKey(lapKey(r));
+                }}
+              >
+                {`Comparar com a melhor (#${best.lapNumber})`}
+              </ToolButton>
+            )}
             {notice && <span className="text-xs text-muted" role="status">{notice}</span>}
           </div>
 
@@ -433,8 +522,20 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
           )}
           {shown.length > 0 && shown[0].trace.samples === 0 && <p className="text-sm text-muted">Sem amostras de telemetria para esta volta.</p>}
           {shown.length > 0 && shown[0].trace.samples > 0 && (
-            <div>
-              <ChartStack domain={domain} hover={hover} onHover={setHover}>
+            <div id="lap-charts">
+              {mainShown && (
+                <ReplayBar
+                  lap={mainShown}
+                  hover={hover}
+                  onHover={setHover}
+                  segments={mainSegments}
+                  sync={sync}
+                  onSync={setSync}
+                  comparing={shown.length > 1}
+                  onPlaying={setPlaying}
+                />
+              )}
+              <ChartStack domain={domain} hover={hover} onHover={(x) => (playing ? undefined : setHover(x))}>
               {visible.map((c) => (
                 <TraceChart
                   key={c.id}
@@ -442,7 +543,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
                   legend={c.legend}
                   legendLayout={c.legendLayout}
                   height={c.height}
-                  laps={shown}
+                  laps={chartLaps}
                   series={c.series}
                   domain={domain}
                   hover={hover}
@@ -494,7 +595,8 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
               )
             )}
           </div>
-          <div className="min-h-0 flex-1">{shown.length > 0 ? <TrackMap laps={shown} hover={hover} onHover={setHover} limits={limitsState?.limits} /> : <Skeleton className="h-full min-h-[320px] rounded-xl" />}</div>
+          {shown.length > 0 && <CursorPanel laps={shown} positions={positions} speedUnit={speedUnit} toSpeed={speedOf} segment={activeSegment} />}
+          <div className="min-h-0 flex-1">{shown.length > 0 ? <TrackMap laps={shown} hover={hover} positions={positions} onHover={(x) => (playing ? undefined : setHover(x))} limits={limitsState?.limits} /> : <Skeleton className="h-full min-h-[320px] rounded-xl" />}</div>
           <p className="mt-2 text-center text-[0.72rem] leading-[1.6] text-faint">
             <svg viewBox="0 0 24 24" className="mr-1 inline-block h-3 w-3 align-[-1px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <circle cx="12" cy="12" r="10" />
@@ -504,6 +606,39 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
           </p>
         </section>
       </SplitPanels>
+
+      {analysis && analysis.segments.length > 0 && (
+        <Panel
+          title="Tempo por trecho"
+          hint="Curvas detectadas pelo traçado e numeradas por nós: podem não coincidir com a numeração oficial. Clique em um trecho para vê-lo nos gráficos."
+        >
+          <SegmentTable
+            laps={shown}
+            refKey={analysis.ref.key}
+            segments={analysis.segments}
+            stats={analysis.stats}
+            toSpeed={speedOf}
+            speedUnit={speedUnit}
+            active={activeSegment}
+            onSelect={(g) => focus(toMain(g.from), toMain(g.to))}
+          />
+        </Panel>
+      )}
+
+      {analysis && (
+        <div className="grid gap-x-4 xl:grid-cols-[2fr_1fr]">
+          <Panel title="Observações da volta" hint="O que a telemetria mostra, sem julgar se está certo ou errado. Clique em um lugar para vê-lo nos gráficos.">
+            <InsightList
+              insights={insights}
+              where={(e) => `${segmentAt(analysis.segments, toRef(e.from))?.label ?? ""} ${axis === "distance" ? `${Math.round(e.from)} m` : `${e.from.toFixed(1)} s`}`.trim()}
+              onSelect={(e) => focus(e.from, e.to)}
+            />
+          </Panel>
+          <Panel title="Resumo da volta" hint="Parte do tempo de volta em cada situação.">
+            <SummaryTable laps={shown} summaries={analysis.summaries} toSpeed={speedOf} speedUnit={speedUnit} />
+          </Panel>
+        </div>
+      )}
 
       {adding && (
         <AddLapModal

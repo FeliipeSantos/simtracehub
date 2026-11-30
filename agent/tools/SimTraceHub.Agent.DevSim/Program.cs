@@ -219,7 +219,7 @@ void RunGt7()
             "TTTT"u8.CopyTo(d.AsSpan(0x158));
             BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(0x78), lastLapMs);
             d[0x90] = (byte)(0xF0 | gear);
-            d[0x91] = (byte)(throttle * 255);
+            d[0x91] = d[0x13C] = (byte)(throttle * 255);
             d[0x92] = (byte)(brake * 255);
             BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(0x124), 9999); // synthetic car code
             Gt7Packet.Crypt(d);
