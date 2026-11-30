@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DownloadAgentButton } from "@/components/agent-setup";
 import { SessionTable } from "@/components/session-table";
-import { Card, cx, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import { TrackOutline } from "@/components/track-outline";
+import { cx, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
 import { date, duration, lapTime, prettyName } from "@/lib/format";
@@ -25,6 +26,11 @@ const EMPTY: Dashboard = {
 const ratio = (valid: number, total: number) => (total > 0 ? valid / total : 0);
 const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
 
+const CARD = "rounded-2xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+const LABEL = "text-xs font-medium text-faint";
+const TITLE = "text-xl leading-tight font-bold tracking-[-0.3px] text-text";
+const FIGURE = "tabular font-mono text-[32px] leading-[1.15] font-bold";
+
 /** Dashboard: indicators are always shown — zeroed when there is no data yet, filled as sessions arrive. */
 export function DashboardView() {
   const { data, error, loading, reload } = useApi<Dashboard>("analytics/dashboard");
@@ -32,23 +38,105 @@ export function DashboardView() {
   const pending = loading && !data;
 
   return (
-    <>
-      <PageHeader title="Painel" description="Visão geral da sua atividade e dos seus melhores tempos." />
-      {error && (
-        <div className="mb-6">
-          <ErrorState error={error} onRetry={reload} />
-        </div>
-      )}
+    <div className="dashboard-bg -mx-4 -mt-6 -mb-16 min-h-screen px-4 pt-8 pb-16 sm:-mx-6 sm:px-6">
+      <div className="flex flex-col gap-6">
+        <header>
+          <h1 className="text-[34px] leading-[1.4] font-bold tracking-[-0.6px] text-text">Painel</h1>
+          <p className="text-[15px] text-muted">Visão geral da sua atividade e dos seus melhores tempos.</p>
+        </header>
+        {error && <ErrorState error={error} onRetry={reload} />}
 
-      <div className="grid gap-6 xl:grid-cols-[1.75fr_1fr]">
+        <TodayCards data={d} pending={pending} />
         <ActivityCard activity={d.activity} pending={pending} />
-        <TodayCard data={d} pending={pending} />
+        <RecentSessions data={d} pending={pending} />
+        {d.personalBests.length > 0 && <PersonalBests data={d} />}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- today */
+
+function TodayCards({ data, pending }: { data: Dashboard; pending: boolean }) {
+  const t = data.today;
+  const clean = ratio(t.validLaps, t.laps);
+  const s = data.streak;
+  const streakMessage = s.drivenToday
+    ? { text: "Sequência garantida hoje", tone: "text-brand" }
+    : s.currentDays > 0
+      ? { text: "Pilote hoje para estender ›", tone: "text-warning" }
+      : { text: "Pilote hoje para começar ›", tone: "text-muted" };
+  // The API lists the records from the newest to the oldest.
+  const best = data.personalBests[0];
+  const card = cx(CARD, "flex min-w-0 flex-col gap-2 p-[18px]");
+
+  return (
+    <section aria-label="Hoje" className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-3">
+      <div className={card}>
+        <span className={LABEL}>Tempo pilotado hoje</span>
+        {pending ? <Skeleton className="h-10 w-28" /> : <span className={FIGURE}>{duration(t.driveTimeMs)}</span>}
+        <span className="text-[13px] text-muted">Tempo de sessão acumulado hoje</span>
       </div>
 
-      <RecentSessions data={d} pending={pending} />
+      <div className={card}>
+        <span className={LABEL}>Voltas limpas hoje</span>
+        {pending ? (
+          <Skeleton className="h-10 w-32" />
+        ) : (
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className={FIGURE}>{pct(clean)}</span>
+            <span className="text-[13px] text-muted">
+              {t.validLaps} / {t.laps} limpas
+            </span>
+          </span>
+        )}
+        <div className="mt-auto h-1.5 overflow-hidden rounded-[3px] bg-surface-2" aria-hidden>
+          <div className="h-full bg-brand transition-all" style={{ width: `${clean * 100}%` }} />
+        </div>
+      </div>
 
-      {d.personalBests.length > 0 && <PersonalBests data={d} />}
+      <div className={card}>
+        <div className="flex justify-between gap-2">
+          <span className={LABEL}>Sequência diária</span>
+          <span className={LABEL}>
+            Recorde <span className="tabular font-mono text-text">{s.longestDays}d</span>
+          </span>
+        </div>
+        {pending ? (
+          <Skeleton className="h-10 w-20" />
+        ) : (
+          <span className="flex items-baseline gap-1.5">
+            <span className={cx(FIGURE, s.currentDays > 0 ? "text-warning" : "text-text")}>{s.currentDays}</span>
+            <span className="font-mono text-[15px] text-muted">{s.currentDays === 1 ? "dia" : "dias"}</span>
+          </span>
+        )}
+        <span className={cx("text-[13px] font-medium", streakMessage.tone)}>{streakMessage.text}</span>
+      </div>
+
+      <BestCard best={best} several={data.personalBests.length > 1} pending={pending} />
+    </section>
+  );
+}
+
+function BestCard({ best, several, pending }: { best: Dashboard["personalBests"][number] | undefined; several: boolean; pending: boolean }) {
+  const body = (
+    <>
+      <span className="flex justify-between gap-2">
+        <span className={LABEL}>Melhor volta</span>
+        {several && <span className={LABEL}>recorde mais recente</span>}
+      </span>
+      {pending ? <Skeleton className="h-10 w-36" /> : <span className={cx(FIGURE, best ? "text-[var(--best)]" : "text-faint")}>{best ? lapTime(best.lapTimeMs) : "—"}</span>}
+      <span className="truncate text-[13px] text-muted">{best ? `${prettyName(best.trackName)} · ${prettyName(best.carName)}` : "Nenhuma volta limpa ainda"}</span>
     </>
+  );
+  const style =
+    "flex min-w-0 flex-col gap-2 rounded-2xl border border-[rgba(196,107,255,0.35)] bg-[linear-gradient(180deg,rgba(196,107,255,0.08),var(--surface)_70%)] p-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+  return best ? (
+    <Link href={`/sessions/${best.sessionId}`} className={cx(style, "transition-colors hover:border-[rgba(196,107,255,0.6)]")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={style}>{body}</div>
   );
 }
 
@@ -64,31 +152,27 @@ function ActivityCard({ activity, pending }: { activity: Day[]; pending: boolean
     return { clean: ratio(valid, laps), drive, maxDrive };
   }, [activity]);
 
-  const months = useMemo(
-    () =>
-      activity
-        .map((x, i) => ({ i, d: new Date(`${x.date}T00:00:00Z`) }))
-        .filter(({ i, d }) => i === 0 || d.getUTCDate() === 1)
-        .map(({ i, d }) => ({ i, label: d.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }) })),
-    [activity],
-  );
+  const months = useMemo(() => {
+    const all = activity
+      .map((x, i) => ({ i, d: new Date(`${x.date}T00:00:00Z`) }))
+      .filter(({ i, d }) => i === 0 || d.getUTCDate() === 1)
+      .map(({ i, d }) => ({ i, label: d.toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }) }));
+    // The first month can have only a few days left: its name would run into the next one.
+    return all.filter((m, k) => k === all.length - 1 || all[k + 1].i - m.i >= 9);
+  }, [activity]);
 
   const day = hover !== null ? activity[hover] : null;
 
   return (
-    <Card className="p-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">Atividade dos últimos 100 dias</p>
-          <h2 className="mt-1 text-xl leading-tight font-medium text-white">Voltas limpas (%) e tempo pilotado</h2>
+    <section className={cx(CARD, "flex flex-col gap-[18px] px-4 py-[22px] sm:px-6")} aria-label="Atividade dos últimos 100 dias">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <span className={LABEL}>Atividade dos últimos 100 dias</span>
+          <h2 className={TITLE}>Voltas limpas e tempo pilotado</h2>
         </div>
-        <div className="flex gap-2 text-xs">
-          <span className="rounded-md border border-success/40 px-2 py-0.5">
-            <span className="tabular font-mono font-semibold text-success">{pct(totals.clean)}</span> <span className="text-success">limpas</span>
-          </span>
-          <span className="rounded-md border border-border-strong px-2 py-0.5">
-            <span className="tabular font-mono font-semibold">{duration(totals.drive)}</span> <span className="text-muted">total</span>
-          </span>
+        <div className="flex gap-2">
+          <span className="tabular rounded-lg border border-brand/30 bg-brand/10 px-2.5 py-1.5 font-mono text-xs text-brand">{pct(totals.clean)} limpas</span>
+          <span className="tabular rounded-lg border border-border-strong bg-surface-2 px-2.5 py-1.5 font-mono text-xs text-text">{duration(totals.drive)} total</span>
         </div>
       </div>
 
@@ -96,192 +180,104 @@ function ActivityCard({ activity, pending }: { activity: Day[]; pending: boolean
         <Skeleton className="h-72" />
       ) : (
         <>
-          <ChartPanel
+          <Bars
             title="Voltas limpas (%)"
-            dot="bg-success"
+            color="var(--brand)"
+            glow
             scale="100%"
-            ticks={["100%", "50%"]}
             days={activity}
             value={(x) => (x.laps > 0 ? ratio(x.validLaps, x.laps) : null)}
-            color="var(--success)"
             hover={hover}
             onHover={setHover}
           />
-          <ChartPanel
-            title="Tempo pilotado"
-            dot="bg-text"
-            scale={totals.maxDrive > 0 ? duration(totals.maxDrive) : "1m"}
-            ticks={[]}
-            days={activity}
-            value={(x) => (totals.maxDrive > 0 && x.driveTimeMs > 0 ? x.driveTimeMs / totals.maxDrive : null)}
-            color="var(--text-muted)"
-            hover={hover}
-            onHover={setHover}
-          />
-          <div className="relative mt-1 h-4 text-[11px] text-faint">
-            {months.map((m) => (
-              <span key={m.i} className="absolute" style={{ left: `${(m.i / Math.max(1, activity.length)) * 100}%` }}>
-                {m.label}
-              </span>
-            ))}
+          <div>
+            <Bars
+              title="Tempo pilotado"
+              color="var(--text)"
+              scale={totals.maxDrive > 0 ? duration(totals.maxDrive) : "1m"}
+              days={activity}
+              value={(x) => (totals.maxDrive > 0 && x.driveTimeMs > 0 ? x.driveTimeMs / totals.maxDrive : null)}
+              hover={hover}
+              onHover={setHover}
+            />
+            <div className="relative mt-1.5 h-4 font-mono text-[11px] text-faint" aria-hidden>
+              {months.map((m) => (
+                <span key={m.i} className="absolute" style={{ left: `${(m.i / Math.max(1, activity.length)) * 100}%` }}>
+                  {m.label}
+                </span>
+              ))}
+            </div>
           </div>
         </>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-        <div className="flex gap-4 text-muted">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm bg-success" /> Voltas limpas (%)
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm bg-text" /> Tempo pilotado
-          </span>
-        </div>
-        <p className="tabular text-muted">
-          {day ? (
-            <>
-              <span className="text-text">{new Date(`${day.date}T00:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
-              {" · "}
-              {day.laps > 0 ? `${pct(ratio(day.validLaps, day.laps))} limpas (${day.validLaps}/${day.laps})` : "sem voltas"}
-              {" · "}
-              {duration(day.driveTimeMs)}
-            </>
-          ) : (
-            "Passe o mouse sobre uma barra para ver o dia"
-          )}
-        </p>
-      </div>
-    </Card>
+      <p className="tabular text-right text-xs text-faint">
+        {day ? (
+          <>
+            <span className="text-text">{new Date(`${day.date}T00:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC" })}</span>
+            {" · "}
+            {day.laps > 0 ? `${pct(ratio(day.validLaps, day.laps))} limpas (${day.validLaps}/${day.laps})` : "sem voltas"}
+            {" · "}
+            {duration(day.driveTimeMs)}
+          </>
+        ) : (
+          "Passe o mouse sobre uma barra para ver o dia"
+        )}
+      </p>
+    </section>
   );
 }
 
-function ChartPanel({
+function Bars({
   title,
-  dot,
+  color,
+  glow,
   scale,
-  ticks,
   days,
   value,
-  color,
   hover,
   onHover,
 }: {
   title: string;
-  dot: string;
-  scale: string;
-  ticks: string[];
-  days: Day[];
-  value: (d: Day) => number | null;
   color: string;
+  glow?: boolean;
+  scale: string;
+  days: Day[];
+  /** 0..1, null when there is nothing to show that day. */
+  value: (d: Day) => number | null;
   hover: number | null;
   onHover: (i: number | null) => void;
 }) {
-  const width = 1000;
-  const height = 120;
-  const barW = width / Math.max(1, days.length);
-
   return (
-    <div className="mb-3">
-      <div className="mb-2 flex items-center justify-between font-mono text-xs">
-        <span className="flex items-center gap-2 font-semibold text-text">
-          <span className={cx("h-2 w-2 rounded-sm", dot)} /> {title}
+    <div className="flex flex-col gap-1.5">
+      <div className="flex justify-between text-xs">
+        <span className="flex items-center gap-1.5 font-semibold text-text">
+          <span className="h-2 w-2 rounded-[2px]" style={{ background: color }} aria-hidden /> {title}
         </span>
-        <span className="text-faint">Escala: {scale}</span>
+        <span className="tabular font-mono text-faint">escala {scale}</span>
       </div>
-      <div className="relative">
-        {ticks.map((t, i) => (
-          <span key={t} className="pointer-events-none absolute left-1 text-[10px] text-faint" style={{ top: `${(i / 2) * 100}%` }}>
-            {t}
-          </span>
-        ))}
-        <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="h-28 w-full" onMouseLeave={() => onHover(null)}>
-          {[0, 0.5].map((g) => (
-            <line key={g} x1="0" x2={width} y1={g * height + 1} y2={g * height + 1} stroke="var(--border)" strokeDasharray="4 6" />
-          ))}
-          <line x1="0" x2={width} y1={height - 1} y2={height - 1} stroke="var(--border-strong)" strokeDasharray="4 3" />
-          {days.map((d, i) => {
-            const v = value(d);
-            const h = v === null ? 0 : Math.max(2, v * (height - 4));
-            return (
-              <g key={d.date} onMouseEnter={() => onHover(i)}>
-                <rect x={i * barW} y={0} width={barW} height={height} fill={hover === i ? "rgba(255,255,255,0.04)" : "transparent"} />
-                {h > 0 && (
-                  <rect
-                    x={i * barW + barW * 0.15}
-                    y={height - 1 - h}
-                    width={barW * 0.7}
-                    height={h}
-                    rx="1.5"
-                    fill={color}
-                    opacity={hover === null || hover === i ? 1 : 0.55}
-                  />
-                )}
-              </g>
-            );
-          })}
-        </svg>
+      <div className="dashboard-bars flex h-[110px] items-stretch border-b border-dashed border-border-strong" onMouseLeave={() => onHover(null)} role="img" aria-label={`${title}, por dia, nos últimos 100 dias`}>
+        {days.map((d, i) => {
+          const v = value(d);
+          return (
+            <div key={d.date} onMouseEnter={() => onHover(i)} className={cx("flex min-w-0 flex-1 items-end px-px", hover === i && "bg-white/[0.04]")}>
+              <div
+                className="w-full rounded-t-[2px] transition-opacity"
+                style={
+                  v === null
+                    ? { height: 2, background: "rgba(237,237,237,0.06)" }
+                    : {
+                        height: `max(2px, ${v * 100}%)`,
+                        background: color,
+                        boxShadow: glow && v > 0 ? "0 0 10px rgba(45,212,191,0.5)" : undefined,
+                        opacity: hover === null || hover === i ? 1 : 0.55,
+                      }
+                }
+              />
+            </div>
+          );
+        })}
       </div>
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------- today */
-
-function TodayCard({ data, pending }: { data: Dashboard; pending: boolean }) {
-  const t = data.today;
-  const clean = ratio(t.validLaps, t.laps);
-  const s = data.streak;
-  const streakMessage = s.drivenToday
-    ? { text: "Sequência garantida hoje", tone: "text-success" }
-    : s.currentDays > 0
-      ? { text: "Pilote hoje para estender", tone: "text-danger" }
-      : { text: "Pilote hoje para começar", tone: "text-muted" };
-
-  return (
-    <Card className="p-6">
-      <p className="text-sm text-muted">Desempenho diário</p>
-      <h2 className="mt-1 text-xl leading-tight font-medium text-white">Hoje</h2>
-
-      <div className="mt-5 space-y-4">
-        <Tile label="Tempo pilotado" pending={pending}>
-          <p className="tabular font-mono text-[28px] leading-[1.1] font-semibold">{duration(t.driveTimeMs)}</p>
-          <p className="mt-2 text-sm text-muted">Tempo de sessão acumulado hoje</p>
-        </Tile>
-
-        <Tile label="Proporção de voltas limpas" pending={pending}>
-          <p className="flex items-baseline gap-2">
-            <span className="tabular font-mono text-[28px] leading-[1.1] font-semibold">{pct(clean)}</span>
-            <span className="text-sm text-muted">
-              ({t.validLaps} / {t.laps} limpas)
-            </span>
-          </p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full rounded-full bg-success transition-all" style={{ width: `${clean * 100}%` }} />
-          </div>
-        </Tile>
-
-        <Tile label="Sequência diária" pending={pending}>
-          <p className="flex items-baseline gap-2">
-            <span className="tabular font-mono text-[28px] leading-[1.1] font-semibold">{s.currentDays}</span>
-            <span className="font-mono text-muted">{s.currentDays === 1 ? "dia" : "dias"}</span>
-          </p>
-          <div className="mt-2 flex items-center justify-between text-sm">
-            <span className={streakMessage.tone}>{streakMessage.text}</span>
-            <span className="text-muted">
-              Recorde: <span className="tabular text-text">{s.longestDays}d</span>
-            </span>
-          </div>
-        </Tile>
-      </div>
-    </Card>
-  );
-}
-
-function Tile({ label, pending, children }: { label: string; pending: boolean; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-border bg-bg-elevated p-5">
-      <p className="mb-1.5 text-[0.78rem] font-semibold text-faint">{label}</p>
-      {pending ? <Skeleton className="h-10 w-32" /> : children}
     </div>
   );
 }
@@ -290,19 +286,10 @@ function Tile({ label, pending, children }: { label: string; pending: boolean; c
 
 function RecentSessions({ data, pending }: { data: Dashboard; pending: boolean }) {
   return (
-    <section className="mt-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[1.47rem] leading-tight font-medium text-white">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-          Últimas 10 sessões
-        </h2>
-        <Link
-          href="/sessions"
-          className="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:border-border-strong hover:bg-surface"
-        >
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className={TITLE}>Últimas 10 sessões</h2>
+        <Link href="/sessions" className="inline-flex min-h-9 items-center rounded-[10px] border border-border-strong px-3.5 text-[13px] font-semibold text-text transition-colors hover:bg-surface-2">
           Ver todas as sessões →
         </Link>
       </div>
@@ -310,9 +297,9 @@ function RecentSessions({ data, pending }: { data: Dashboard; pending: boolean }
       {pending ? (
         <Skeleton className="h-40 rounded-2xl" />
       ) : data.recentSessions.length > 0 ? (
-        <SessionTable sessions={data.recentSessions} />
+        <SessionTable sessions={data.recentSessions} tags />
       ) : (
-        <Card className="py-12">
+        <div className={cx(CARD, "px-6 py-12")}>
           <div className="flex flex-col items-center text-center">
             <span className="grid h-14 w-14 place-items-center rounded-xl border border-border bg-surface-2">
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -326,7 +313,7 @@ function RecentSessions({ data, pending }: { data: Dashboard; pending: boolean }
             </p>
             <DownloadAgentButton className="mt-6" variant="secondary" />
           </div>
-        </Card>
+        </div>
       )}
     </section>
   );
@@ -335,25 +322,24 @@ function RecentSessions({ data, pending }: { data: Dashboard; pending: boolean }
 function PersonalBests({ data }: { data: Dashboard }) {
   const { timeZone } = useUnits();
   return (
-    <section className="mt-8">
-      <h2 className="mb-4 text-xl leading-tight font-medium text-white">Recordes pessoais</h2>
-      <Card>
-        <ul className="divide-y divide-border">
-          {data.personalBests.map((pb) => (
-            <li key={pb.lapId} className="flex items-center justify-between gap-3 py-2.5">
-              <div className="min-w-0">
-                <Link href={`/sessions/${pb.sessionId}`} className="block truncate text-sm capitalize hover:text-accent">
-                  {prettyName(pb.trackName)}
-                </Link>
-                <p className="truncate text-xs capitalize text-faint">
+    <section className="flex flex-col gap-3">
+      <h2 className={TITLE}>Recordes pessoais</h2>
+      <ul className="flex flex-col gap-3">
+        {data.personalBests.map((pb) => (
+          <li key={pb.lapId}>
+            <Link href={`/sessions/${pb.sessionId}`} className={cx(CARD, "flex flex-wrap items-center gap-x-4 gap-y-2 px-[22px] py-[18px] transition-colors hover:border-border-strong")}>
+              <TrackOutline lapId={pb.lapId} track={prettyName(pb.trackName)} />
+              <div className="min-w-[160px] flex-1">
+                <div className="text-[15px] font-semibold text-text">{prettyName(pb.trackName)}</div>
+                <div className="text-xs text-faint">
                   {prettyName(pb.carName)} · {date(pb.setAt, timeZone)}
-                </p>
+                </div>
               </div>
-              <span className="tabular font-mono text-sm text-accent">{lapTime(pb.lapTimeMs)}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+              <span className="tabular font-mono text-[22px] font-bold text-[var(--best)]">{lapTime(pb.lapTimeMs)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -83,6 +83,20 @@ body {
   background-size: 48px 48px;
 }
 
+/* Dashboard: same grid with the brand glow on top, and half-scale lines behind the bars. */
+.dashboard-bg {
+  background-image:
+    radial-gradient(ellipse 60% 320px at 50% 0, rgba(45, 212, 191, 0.13), transparent),
+    linear-gradient(rgba(237, 237, 237, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(237, 237, 237, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+.dashboard-bars {
+  background-image: linear-gradient(rgba(237, 237, 237, 0.05) 1px, transparent 1px);
+  background-size: 100% 50%;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -143,4 +157,21 @@ body {
   padding: 0.65rem 0.5rem;
   font-size: 0.85rem;
   line-height: 1.7;
+}
+
+/* Dashboard variant: quiet header, a line between rows. */
+.fx-panel .fx-table thead th {
+  color: var(--text-faint);
+  background: transparent;
+  border-bottom: 0;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.fx-panel .fx-table tbody td {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
