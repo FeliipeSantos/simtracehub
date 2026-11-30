@@ -46,6 +46,8 @@ public sealed class BatchLapV1
     /// <summary>Air and track temperatures in °C (optional, -50..100).</summary>
     public float? AirTempC { get; set; }
     public float? TrackTempC { get; set; }
+    /// <summary>"pace" | "out" | "in" | "pit" | "start" | "caution" (optional: the game does not report enough to tell).</summary>
+    public string? Kind { get; set; }
 }
 
 public sealed class BatchSampleV1

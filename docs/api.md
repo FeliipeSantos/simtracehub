@@ -122,6 +122,7 @@ Regras:
 | Faixas | `throttle`/`brake` 0..1 · `gear` -1..15 · `speed` 0..1000 km/h · `t` até 10 min no futuro |
 | Limites | 20 000 amostras e 500 voltas por lote · 16 MB descomprimido · até 32 canais em `extra` |
 | Voltas parciais | `laps` pode ser parcial: valores `null` não sobrescrevem o que já se sabe |
+| `laps[].kind` | Opcional: `pace`, `out`, `in`, `pit`, `start` ou `caution`. Ausente quando o jogo não informa o suficiente. Só voltas `pace` ou sem tipo entram na consistência |
 | Sobreposição | Amostras com a mesma (`sessão`, `t`) de lotes diferentes são ignoradas, sem duplicar |
 | Retry | Para `5xx`, `429` e erro de rede, reenviar o **mesmo** lote. `400` e `409` não devem ser reenviados sem correção |
 

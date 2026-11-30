@@ -4,6 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Persistence\gt7-names.json" LogicalName="gt7-names" />
+    <EmbeddedResource Include="Persistence\f1-names.json" LogicalName="f1-names" />
   </ItemGroup>
   <ItemGroup>
     <!-- ASP.NET Core shared framework: PasswordHasher (PBKDF2) and options binding. -->

@@ -17,6 +17,31 @@ namespace SimTraceHub.Tests.Integration;
 public sealed class AuthTests(ApiFixture api)
 {
     [IntegrationFact]
+    public async Task Consistency_only_counts_pace_laps()
+    {
+        var (user, _) = await api.NewUserAsync();
+        var (device, _) = await api.NewDeviceAsync(user);
+        var batch = ApiFixture.Batch(laps: 5, samplesPerLap: 5);
+        string?[] kinds = ["start", "pace", "pace", null, "in"];
+        int[] times = [75_000, 60_000, 61_000, 62_000, 80_000];
+        for (var i = 0; i < 5; i++) (batch.Laps![i].Kind, batch.Laps[i].LapTimeMs, batch.Laps[i].SectorTimesMs) = (kinds[i], times[i], null);
+        var res = await device.PostAsync("/api/v1/ingestion/batches", ApiFixture.JsonBody(batch, out _));
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        var id = (await res.Content.ReadFromJsonAsync<IngestionReceiptDto>(Json))!.SessionId;
+
+        var detail = (await user.GetFromJsonAsync<SessionDetailDto>($"/api/v1/sessions/{id}", Json))!;
+        Assert.Equal(kinds, detail.Laps.OrderBy(l => l.LapNumber).Select(l => l.Kind));
+        var a = (await user.GetFromJsonAsync<SessionAnalyticsDto>($"/api/v1/analytics/sessions/{id}", Json))!;
+        Assert.Equal((5, 3, 1, 61_000, 1000.0), (a.ValidLaps, a.PaceLaps, a.UnknownKindLaps, a.PaceAverageMs!.Value, a.ConsistencyStdDevMs!.Value));
+        Assert.Null(a.PaceTrendMsPerLap);
+
+        batch = ApiFixture.Batch(laps: 1);
+        batch.Laps![0].Kind = "fast";
+        res = await device.PostAsync("/api/v1/ingestion/batches", ApiFixture.JsonBody(batch, out _));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [IntegrationFact]
     public async Task Register_login_and_me()
     {
         var client = api.Client();

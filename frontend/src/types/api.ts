@@ -89,7 +89,11 @@ export type Lap = {
   /** Air and track temperatures (°C) at the end of the lap. */
   airTempC: number | null;
   trackTempC: number | null;
+  /** What the lap is, from the pits and flags the game reports (null = not enough to tell). */
+  kind: LapKind | null;
 };
+
+export type LapKind = "pace" | "out" | "in" | "pit" | "start" | "caution";
 
 export type SessionDetail = { session: SessionSummary; laps: Lap[] };
 
@@ -135,6 +139,12 @@ export type SessionAnalytics = {
   /** User's best valid lap for the same simulator + track + car (all sessions). */
   personalBestMs: number | null;
   personalBestLapId: string | null;
+  /** Valid laps that measure pace (not pits, race start or yellow); laps of unknown kind count. */
+  paceLaps: number;
+  unknownKindLaps: number;
+  paceAverageMs: number | null;
+  /** How much slower each lap is than the one before (ms). Negative = getting faster. */
+  paceTrendMsPerLap: number | null;
 };
 
 export type LeaderboardEntry = {

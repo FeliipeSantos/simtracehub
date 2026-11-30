@@ -34,6 +34,8 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
         public DateTimeOffset CrossedAt;
         public int? BaselineLastLapMs;
         public bool InvalidSeen;
+        /// <summary>Driven time at the line.</summary>
+        public double DrivenAt;
         public int[]? Sectors;
         public DateTimeOffset? StartedAt;
         public string? TrackCondition;
@@ -63,6 +65,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
         public float? CurrentLapAirTemp;
         public float? CurrentLapTrackTemp;
         public int? LastSeenLastLapMs;
+        public readonly LapKinds Kinds = new();
         public DateTimeOffset? NotDrivingSince;
         public DateTimeOffset LastSampleAt = DateTimeOffset.MinValue;
         public DateTimeOffset BatchOpenedAt;
@@ -133,6 +136,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
         }
         var s = _session;
         s.NotDrivingSince = null;
+        s.Kinds.Push(now, frame.InPit, frame.Caution);
 
         TrackLap(s, frame, now);
         ResolvePendingLap(s, frame, now);
@@ -186,6 +190,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
                     CrossedAt = now,
                     BaselineLastLapMs = s.LastSeenLastLapMs,
                     InvalidSeen = LapEndedInvalid(s, now),
+                    DrivenAt = s.Kinds.Driven,
                     Sectors = s.CurrentLapSectors,
                     StartedAt = s.CurrentLapStartedAt,
                     TrackCondition = s.CurrentLapCondition,
@@ -245,6 +250,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
                 Number = s.CurrentLap,
                 CrossedAt = now,
                 InvalidSeen = LapEndedInvalid(s, now),
+                DrivenAt = s.Kinds.Driven,
                 Sectors = s.CurrentLapSectors,
                 StartedAt = s.CurrentLapStartedAt,
                 TrackCondition = s.CurrentLapCondition,
@@ -272,6 +278,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
             TyreCompound = pending.TyreCompound,
             AirTempC = pending.AirTempC,
             TrackTempC = pending.TrackTempC,
+            Kind = s.Kinds.Of(pending.DrivenAt, lapTimeMs, raceStart: pending.Number == 1 && s.Info.SessionType == "race"),
         });
     }
 

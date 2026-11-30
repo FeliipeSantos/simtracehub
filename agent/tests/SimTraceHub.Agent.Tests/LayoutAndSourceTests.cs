@@ -133,6 +133,19 @@ public sealed class Ams2SourceTests
         Assert.Equal(42, f.SimTick);
     }
 
+    [Theory]
+    [InlineData(0u, 1u, false, false)]
+    [InlineData(1u, 6u, true, true)]
+    [InlineData(4u, 7u, true, true)]
+    public void Reads_pits_and_flags(uint pitMode, uint flag, bool inPit, bool caution)
+    {
+        var mem = Memory().U32(Ams2Offsets.PitMode, pitMode).U32(Ams2Offsets.HighestFlagColour, flag);
+        using var source = new Ams2Source(_ => mem.Region(), () => true);
+        Assert.True(source.TryConnect());
+        var f = source.Read()!;
+        Assert.Equal((inPit, caution), (f.InPit!.Value, f.Caution));
+    }
+
     [Fact]
     public void Menus_are_not_driving_and_old_layouts_are_refused()
     {
@@ -255,6 +268,25 @@ public sealed class KunosSourceTests
         Assert.Equal([32_650, 46_895, 37_590], source.Read()!.LastLapSectorsMs);
     }
 
+    [Theory]
+    [InlineData(KunosGame.Acc)]
+    [InlineData(KunosGame.Ac)]
+    public void Reads_pits_and_flags(KunosGame game)
+    {
+        var (lane, flag) = game == KunosGame.Acc ? (KunosOffsets.AccIsInPitLane, KunosOffsets.AccFlag) : (KunosOffsets.AcIsInPitLane, KunosOffsets.AcFlag);
+        var mem = Memory();
+        mem.Graphics.I32(flag, 0);
+        using var source = new KunosSource(game, Opener(mem), () => true);
+        Assert.True(source.TryConnect());
+        var f = source.Read()!;
+        Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        mem.Graphics.I32(lane, 1).I32(flag, 2);
+        f = source.Read()!;
+        Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
+        mem.Graphics.I32(lane, 0).I32(flag, 0).I32(KunosOffsets.GIsInPit, 1);
+        Assert.True(source.Read()!.InPit);
+    }
+
     [Fact]
     public void Garbage_in_the_track_length_is_not_a_distance()
     {
@@ -357,6 +389,13 @@ public sealed class R3ESourceTests
         Assert.Equal(135f, f.Steering);
         Assert.Equal(90f, f.TyreTempFl);
         Assert.Equal(12.5f, f.PosX);
+        Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        mem.I32(R3EOffsets.InPitLane, 1).I32(R3EOffsets.FlagYellow, 1);
+        f = source.Read()!;
+        Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
+        mem.I32(R3EOffsets.InPitLane, -1).I32(R3EOffsets.FlagYellow, -1);
+        f = source.Read()!;
+        Assert.Equal((null, false), (f.InPit, f.Caution));
     }
 }
 
@@ -390,8 +429,8 @@ public sealed class IRacingSourceTests
     private static Buf Memory()
     {
         // Layout: header (112) | var headers @ 112 | session info @ 4000 | data buffer @ 8000.
-        string[] names = ["Speed", "RPM", "Gear", "Throttle", "Brake", "SteeringWheelAngle", "Lap", "LapDist", "LapLastLapTime", "IsOnTrack", "IsReplayPlaying", "SessionNum", "PlayerCarMyIncidentCount"];
-        int[] types = [4, 4, 2, 4, 4, 4, 2, 4, 4, 1, 1, 2, 2];
+        string[] names = ["Speed", "RPM", "Gear", "Throttle", "Brake", "SteeringWheelAngle", "Lap", "LapDist", "LapLastLapTime", "IsOnTrack", "IsReplayPlaying", "SessionNum", "PlayerCarMyIncidentCount", "OnPitRoad", "SessionFlags"];
+        int[] types = [4, 4, 2, 4, 4, 4, 2, 4, 4, 1, 1, 2, 2, 1, 3];
         var yaml = Encoding.Latin1.GetBytes(Yaml);
         var m = new Buf(16_000)
             .I32(0, 2).I32(4, 1).I32(8, 60).I32(12, 1).I32(16, yaml.Length).I32(20, 4000)
@@ -428,6 +467,12 @@ public sealed class IRacingSourceTests
         Assert.Equal(85_123, f.LastLapTimeMs);
         Assert.Equal(-28.65f, f.Steering!.Value, 1);
         Assert.Equal(500, f.SimTick);
+        Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        mem.U8(8000 + 104, 1).I32(8000 + 112, 0x4000 | 0x10000000);
+        f = source.Read()!;
+        Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
+        mem.I32(8000 + 112, 0x4 | 0x10000000); // green
+        Assert.False(source.Read()!.Caution);
     }
 
     [Fact]
@@ -507,6 +552,10 @@ public sealed class F1ParserTests
         Assert.True(f.CurrentLapInvalid);
         Assert.Equal([31_200], f.CurrentLapSectorsMs);
         Assert.Equal(812.5f, f.Distance);
+        Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        session[F1Parser.HeaderSize + 124] = 2; // virtual safety car
+        parser.Accept(session, now);
+        Assert.True(parser.Accept(tel, now)!.Caution);
         Assert.Equal(287f, f.Speed);
         Assert.Equal((short)7, f.Gear);
         Assert.Equal(92f, f.TyreTempFl);
@@ -535,10 +584,12 @@ public sealed class F1ParserTests
 
         var status = Packet(F1Parser.PacketCarStatus, 1445 - 29, format: 2026, player: last);
         status[F1Parser.HeaderSize + last * 59 + 26] = 17;
+        status[F1Parser.HeaderSize + last * 59 + 28] = 3;
         parser.Accept(status, now);
 
         var lap = Packet(F1Parser.PacketLapData, 1399 - 29, format: 2026, player: last);
         lap[F1Parser.HeaderSize + last * 57 + 33] = 4;
+        lap[F1Parser.HeaderSize + last * 57 + 34] = 1;
         parser.Accept(lap, now);
 
         var tel = Packet(F1Parser.PacketCarTelemetry, 1448 - 29, format: 2026, player: last);
@@ -552,6 +603,7 @@ public sealed class F1ParserTests
         Assert.Equal("team-300", f.Car);
         Assert.Equal(-42.5f, f.PosZ);
         Assert.Equal("medium", f.TyreCompound);
+        Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
         Assert.Equal(4, f.Lap);
         Assert.Equal(301f, f.Speed);
         Assert.Equal(95f, f.TyreTempFl);

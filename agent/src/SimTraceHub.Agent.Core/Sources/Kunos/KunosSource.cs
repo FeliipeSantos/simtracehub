@@ -111,6 +111,9 @@ public sealed class KunosSource : SharedMemorySource
             Lap = Math.Max(0, completedLaps) + 1,
             LastLapTimeMs = lastLapMs is > 0 and < 3_600_000 ? lastLapMs : null,
             CurrentLapInvalid = _game == KunosGame.Acc ? Graphics.ReadInt32(O.AccIsValidLap) == 0 : _verdict.Invalid,
+            InPit = Graphics.ReadInt32(O.GIsInPit) == 1 || Graphics.ReadInt32(_game == KunosGame.Acc ? O.AccIsInPitLane : O.AcIsInPitLane) == 1,
+            // AC_FLAG_TYPE: 2 yellow.
+            Caution = Graphics.ReadInt32(_game == KunosGame.Acc ? O.AccFlag : O.AcFlag) == 2,
             LastLapValid = _game == KunosGame.Acc ? null : _verdict.LastValid,
             // Sector times are only known for certain once the lap time is published (see TrackSectors).
             CurrentLapSectorsMs = null,

@@ -166,5 +166,7 @@ internal static class Ams2Offsets
     public static readonly int RainDensity = Of(nameof(Ams2SharedMemory.mRainDensity));
     public static readonly int AmbientTemperature = Of(nameof(Ams2SharedMemory.mAmbientTemperature));
     public static readonly int TrackTemperature = Of(nameof(Ams2SharedMemory.mTrackTemperature));
+    public static readonly int HighestFlagColour = Of(nameof(Ams2SharedMemory.mHighestFlagColour));
+    public static readonly int PitMode = Of(nameof(Ams2SharedMemory.mPitMode));
     public static readonly int SequenceNumber = Of(nameof(Ams2SharedMemory.mSequenceNumber));
 }

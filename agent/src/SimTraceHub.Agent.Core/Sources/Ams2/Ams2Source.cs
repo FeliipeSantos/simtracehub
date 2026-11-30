@@ -54,6 +54,10 @@ public sealed class Ams2Source(Func<string, IMemoryRegion?>? opener = null, Func
             Lap = (int)Math.Min(m.ReadUInt32(p + O.PCurrentLap), 10_000),
             LastLapTimeMs = SourceUtil.SecondsToMs(m.ReadSingle(O.LastLapTime)),
             CurrentLapInvalid = lapInvalid,
+            // PIT_MODE: 0 none, 1 driving in, 2 in the pit, 3 driving out, 4 garage, 5 driving out of the garage.
+            InPit = m.ReadUInt32(O.PitMode) is >= 1 and <= 5,
+            // FLAG_COLOUR: 6 yellow, 7 double yellow.
+            Caution = m.ReadUInt32(O.HighestFlagColour) is 6 or 7,
             CurrentLapSectorsMs = SourceUtil.KnownSectors(
                 SourceUtil.SecondsToMs(m.ReadSingle(O.CurrentSector1Time)),
                 SourceUtil.SecondsToMs(m.ReadSingle(O.CurrentSector1Time + 4)),

@@ -59,6 +59,12 @@ public sealed class F1Parser
     private int _sector1Ms;
     private int _sector2Ms;
     private float? _lapDistance;
+    /// <summary>0 none, 1 pitting, 2 in the pit area.</summary>
+    private int? _pitStatus;
+    /// <summary>FIA flag shown to the player: 3 yellow.</summary>
+    private int _flag;
+    /// <summary>0 none, 1 full, 2 virtual, 3 formation lap.</summary>
+    private int _safetyCar;
 
     // Motion (player)
     private float? _x, _y, _z;
@@ -99,6 +105,7 @@ public sealed class F1Parser
                 _sessionType = body[6];
                 _trackId = unchecked((sbyte)body[7]);
                 _formula = body[8];
+                _safetyCar = body.Length > 124 ? body[124] : 0;
                 return null;
 
             case PacketLapData when body.Length >= (playerIndex + 1) * LapDataSize:
@@ -119,6 +126,7 @@ public sealed class F1Parser
 
             case PacketCarStatus when body.Length >= (playerIndex + 1) * layout.Status:
                 _visualCompound = body[playerIndex * layout.Status + 26];
+                _flag = unchecked((sbyte)body[playerIndex * layout.Status + 28]);
                 return null;
 
             case PacketCarTelemetry when body.Length >= (playerIndex + 1) * layout.Telemetry:
@@ -137,6 +145,7 @@ public sealed class F1Parser
         var distance = BinaryPrimitives.ReadSingleLittleEndian(d[20..]);
         _lapDistance = float.IsFinite(distance) && distance >= 0 ? distance : null;
         _lap = d[33];
+        _pitStatus = d[34];
         _lapInvalid = d[37] != 0;
     }
 
@@ -162,6 +171,8 @@ public sealed class F1Parser
             Lap = _lap,
             LastLapTimeMs = _lastLapMs is > 0 and < 3_600_000 ? _lastLapMs : null,
             CurrentLapInvalid = _lapInvalid,
+            InPit = _pitStatus is { } pit ? pit != 0 : null,
+            Caution = _flag == 3 || _safetyCar is 1 or 2,
             CurrentLapSectorsMs = _sector1Ms > 0 ? _sector2Ms > 0 ? [_sector1Ms, _sector2Ms] : [_sector1Ms] : null,
             AirTempC = _airTemp,
             TrackTempC = _trackTemp,
@@ -206,6 +217,9 @@ public sealed class F1Parser
         _sector1Ms = 0;
         _sector2Ms = 0;
         _lapDistance = null;
+        _pitStatus = null;
+        _flag = 0;
+        _safetyCar = 0;
         _teamId = -1;
     }
 }

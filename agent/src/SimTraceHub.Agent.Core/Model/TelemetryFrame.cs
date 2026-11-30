@@ -39,6 +39,11 @@ public sealed class TelemetryFrame
     /// <summary>Individual sector times of the last completed lap, when the game reports them.</summary>
     public int[]? LastLapSectorsMs { get; init; }
 
+    /// <summary>In the pit lane, box or garage (null = the game does not report it).</summary>
+    public bool? InPit { get; init; }
+    /// <summary>Yellow flag or safety car.</summary>
+    public bool Caution { get; init; }
+
     /// <summary>Track surface: "dry" or "wet" (null = the game does not report it).</summary>
     public string? TrackCondition { get; init; }
     /// <summary>Tyre compound as the game names it (e.g. "dry_compound"), null when unknown.</summary>

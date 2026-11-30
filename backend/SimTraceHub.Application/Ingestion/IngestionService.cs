@@ -195,6 +195,7 @@ public sealed class IngestionService(
             {
                 existing[info.LapNumber].UpdateTiming(info.LapTimeMs, info.IsValid, info.StartedAt?.UtcDateTime, info.SectorTimesMs);
                 existing[info.LapNumber].UpdateConditions(info.TrackCondition, info.TyreCompound, info.AirTempC, info.TrackTempC);
+                existing[info.LapNumber].UpdateKind(info.Kind);
             }
             catch (DomainException ex)
             {

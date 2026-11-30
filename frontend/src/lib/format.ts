@@ -159,6 +159,15 @@ export function sectorTime(ms: number | null | undefined): string {
   return ms < 60000 ? (ms / 1000).toFixed(3) : lapTimePadded(ms);
 }
 
+/** Laps that do not measure pace. */
+export const lapKindLabel: Record<string, { label: string; hint: string }> = {
+  out: { label: "Saída do box", hint: "A volta começou no box." },
+  in: { label: "Entrada no box", hint: "A volta terminou no box." },
+  pit: { label: "Parada no box", hint: "O carro passou pelo box durante a volta." },
+  start: { label: "Largada", hint: "Primeira volta da corrida." },
+  caution: { label: "Amarela", hint: "Bandeira amarela ou safety car durante a volta." },
+};
+
 /** Short simulator labels for filters and tags. */
 export const simulatorShortNames: Record<string, string> = {
   ams2: "AMS2",

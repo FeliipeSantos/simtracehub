@@ -36,7 +36,9 @@ public sealed record LapDto(
     string? TrackCondition,
     string? TyreCompound,
     float? AirTempC,
-    float? TrackTempC);
+    float? TrackTempC,
+    /// <summary>pace | out | in | pit | start | caution | null (unknown).</summary>
+    string? Kind);
 
 public sealed record LapResultDto(int SampleCount, float? MaxSpeedKph, float? AvgSpeedKph, float? FullThrottleRatio,
     float? BrakingRatio, DateTime ComputedAt);
@@ -98,5 +100,6 @@ internal static class SessionMapping
         l.TrackCondition,
         l.TyreCompound,
         l.AirTempC,
-        l.TrackTempC);
+        l.TrackTempC,
+        l.Kind);
 }

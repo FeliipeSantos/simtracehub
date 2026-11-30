@@ -52,6 +52,7 @@ internal static class IngestionValidator
                 $"laps[{i}].sectorTimesMs", $"At most {Lap.MaxSectors} non-negative sector times.");
             v.Require(lap.TrackCondition is null || Lap.TrackConditions.Contains(lap.TrackCondition.Trim().ToLowerInvariant()),
                 $"laps[{i}].trackCondition", "trackCondition must be 'dry' or 'wet'.");
+            v.Require(lap.Kind is null || Lap.Kinds.Contains(lap.Kind), $"laps[{i}].kind", $"kind must be one of: {string.Join(", ", Lap.Kinds)}.");
             v.Require(lap.TyreCompound is null || lap.TyreCompound.Trim().Length <= Lap.MaxCompoundLength,
                 $"laps[{i}].tyreCompound", $"tyreCompound must be at most {Lap.MaxCompoundLength} characters.");
             v.Require(lap.AirTempC is null || (float.IsFinite(lap.AirTempC.Value) && lap.AirTempC is >= -50 and <= 100),

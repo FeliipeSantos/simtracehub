@@ -27,6 +27,12 @@ public sealed class CatalogNamesTests(ApiFixture api)
         var (_, _, other) = await catalog.ResolveAsync("ams2", "interlagos", "car-3600", default);
         Assert.Equal("car-3600", await Car(other));
 
+        var (_, madrid, audi) = await catalog.ResolveAsync("f1-25", "track-42", "team-485", default);
+        Assert.Equal(("Madrid", "Audi '26"), (await Track(madrid), await Car(audi)));
+        await db.Cars.Where(c => c.Id == audi).ExecuteUpdateAsync(u => u.SetProperty(c => c.Name, "team-485"));
+        await api.Factory.Services.ApplyCatalogNamesAsync();
+        Assert.Equal("Audi '26", await Car(audi));
+
         // Recorded before the names existed.
         await db.Cars.Where(c => c.Id == car).ExecuteUpdateAsync(u => u.SetProperty(c => c.Name, "car-3600"));
         await db.Tracks.Where(t => t.Id == track).ExecuteUpdateAsync(u => u.SetProperty(t => t.Name, "Renamed by hand"));

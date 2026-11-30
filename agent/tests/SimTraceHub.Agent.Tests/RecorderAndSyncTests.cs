@@ -66,6 +66,70 @@ public sealed class SessionRecorderTests
         Assert.Equal([30_000, 31_000, 31_500], lap.SectorTimesMs);
     }
 
+    /// <summary>Two laps of 10 s: the game counts them as laps 1 and 2 (or both as one), with pits and flags by driven second.</summary>
+    private string? KindOf(string? session, Func<double, int> lap, Func<double, bool?> pit, Func<double, bool>? yellow = null, int lapTime = 10_000,
+        Func<double, bool>? paused = null, int number = 2)
+    {
+        var r = Recorder();
+        var start = _clock.Now;
+        var pausedFor = 0.0;
+        var batches = new List<TelemetryBatch>();
+        for (var i = 0; i < 4000; i++)
+        {
+            var t = (_clock.Now - start).TotalSeconds - pausedFor;
+            if (t > 24) break;
+            var stop = paused?.Invoke(t) == true && pausedFor < 30;
+            batches.AddRange(r.Push(new TelemetryFrame
+            {
+                Simulator = "acc", Track = "monza", Car = "car", SessionType = session, IsDriving = !stop, Lap = lap(t), Speed = 200,
+                LastLapTimeMs = lap(t) > number && t > 20.5 ? lapTime : null, InPit = pit(t), Caution = yellow?.Invoke(t) ?? false,
+            }));
+            _clock.Advance(TimeSpan.FromMilliseconds(20));
+            if (stop) pausedFor += 0.02;
+        }
+        return batches.SelectMany(b => b.Laps).Single(l => l.LapNumber == number).Kind;
+    }
+
+    private static int Counted(double t) => t < 10 ? 1 : t < 20 ? 2 : 3;
+
+    [Fact]
+    public void Lap_kind_comes_from_the_pits_and_flags()
+    {
+        Assert.Equal("pace", KindOf("practice", Counted, _ => false));
+        Assert.Equal("out", KindOf("practice", Counted, t => t is > 8 and < 12));
+        Assert.Equal("in", KindOf("practice", Counted, t => t is > 18 and < 22));
+        Assert.Equal("pit", KindOf("practice", Counted, t => t is > 14 and < 16));
+        Assert.Equal("pit", KindOf("practice", Counted, t => t is < 12 or > 18));
+        Assert.Equal("caution", KindOf("practice", Counted, _ => false, t => t is > 14 and < 16));
+        Assert.Equal("in", KindOf("practice", Counted, t => t > 18, t => t is > 14 and < 16));
+        Assert.Equal("pace", KindOf("practice", Counted, t => t < 8 || t > 21, t => t < 8));
+    }
+
+    [Fact]
+    public void Lap_kind_is_unknown_without_evidence()
+    {
+        Assert.Null(KindOf("practice", Counted, _ => null));
+        // The recording began in the middle of the lap.
+        Assert.Null(KindOf("practice", Counted, _ => false, lapTime: 30_000));
+    }
+
+    [Fact]
+    public void First_lap_of_a_race_is_the_start()
+    {
+        static int OneLap(double t) => t < 20 ? 1 : 2;
+        Assert.Equal("start", KindOf("race", OneLap, _ => null, number: 1));
+        Assert.Equal("pace", KindOf("race", Counted, _ => false));
+        // Outside a race: the game counts the out lap and the first timed lap as one, and only the second is timed.
+        Assert.Equal("pace", KindOf("practice", OneLap, t => t < 5, number: 1));
+    }
+
+    [Fact]
+    public void Pauses_do_not_move_the_lap_kind()
+    {
+        Assert.Equal("out", KindOf("practice", Counted, t => t is > 8 and < 12, paused: t => t > 15));
+        Assert.Equal("pace", KindOf("practice", Counted, t => t < 8, paused: t => t > 15));
+    }
+
     [Fact]
     public void Lap_keeps_the_track_condition_and_compound_seen_at_its_end()
     {

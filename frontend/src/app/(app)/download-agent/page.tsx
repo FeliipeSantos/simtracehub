@@ -16,6 +16,10 @@ const AGENT_RED = "#e5484d";
 
 /** Release notes of each published version (newest first). */
 const CHANGELOG: Record<string, string[]> = {
+  "0.5.0": [
+    "Tipo de cada volta: ritmo, largada, saída, entrada ou parada no box e bandeira amarela.",
+    "F1 25 / 26: equipes e pistas aparecem pelo nome.",
+  ],
   "0.4.7": [
     "F1 25 / 26: PC e console ligados separadamente, com aviso quando os dois estão ativos.",
     "Leitura do formato UDP 2026, do pacote da temporada 2026.",

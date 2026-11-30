@@ -527,6 +527,11 @@ namespace SimTraceHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_valid");
 
+                    b.Property<string>("Kind")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("kind");
+
                     b.Property<int>("LapNumber")
                         .HasColumnType("integer")
                         .HasColumnName("lap_number");

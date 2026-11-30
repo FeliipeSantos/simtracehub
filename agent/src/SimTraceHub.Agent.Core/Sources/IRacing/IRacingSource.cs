@@ -24,6 +24,8 @@ public sealed partial class IRacingSource(Func<string, IMemoryRegion?>? opener =
     private const int VarBufSize = 16;
     private const int VarHeaderSize = 144; // type, offset, count, countAsTime(+3 pad), name[32], desc[64], unit[32]
     private const int StatusConnected = 1;
+    /// <summary>irsdk_Flags: yellow, yellowWaving, caution, cautionWaving.</summary>
+    private const int YellowFlags = 0x8 | 0x100 | 0x4000 | 0x8000;
 
     private enum VarType { Char = 0, Bool = 1, Int = 2, BitField = 3, Float = 4, Double = 5 }
 
@@ -101,6 +103,8 @@ public sealed partial class IRacingSource(Func<string, IMemoryRegion?>? opener =
             Lap = lap,
             CurrentLapInvalid = counted ? _verdict.Invalid : null,
             LastLapValid = counted ? _verdict.LastValid : null,
+            InPit = Bool(m, buffer, "OnPitRoad"),
+            Caution = ((Int(m, buffer, "SessionFlags") ?? 0) & YellowFlags) != 0,
             LastLapTimeMs = Float(m, buffer, "LapLastLapTime") is { } last ? SourceUtil.SecondsToMs(last) : null,
             // irsdk_TrackWetness: 1 dry, 2 mostly dry, 3..7 lightly wet to extremely wet (0 = unknown).
             TrackCondition = Int(m, buffer, "TrackWetness") switch { 1 or 2 => "dry", >= 3 and <= 7 => "wet", _ => null },

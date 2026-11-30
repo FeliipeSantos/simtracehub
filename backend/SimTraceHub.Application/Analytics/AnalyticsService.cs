@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SimTraceHub.Application.Common;
 using SimTraceHub.Application.Sessions;
+using SimTraceHub.Domain.Sessions;
 
 namespace SimTraceHub.Application.Analytics;
 
@@ -32,7 +33,7 @@ public sealed record SessionAnalyticsDto(
     int ValidLaps,
     int? BestLapMs,
     int? AverageLapMs,
-    /// <summary>Standard deviation of valid lap times (ms). Lower = more consistent.</summary>
+    /// <summary>Standard deviation of the pace laps (ms). Lower = more consistent.</summary>
     double? ConsistencyStdDevMs,
     /// <summary>Sum of best sectors (theoretical best lap).</summary>
     int? OptimalLapMs,
@@ -44,7 +45,14 @@ public sealed record SessionAnalyticsDto(
     IReadOnlyList<LapDeltaDto> Laps,
     /// <summary>User's best valid lap across all sessions with the same simulator, track and car.</summary>
     int? PersonalBestMs,
-    Guid? PersonalBestLapId);
+    Guid? PersonalBestLapId,
+    /// <summary>Valid laps that measure pace: not pits, race start or yellow. Unknown kind counts as pace.</summary>
+    int PaceLaps,
+    /// <summary>Pace laps whose kind the game did not report (they may include pit stops).</summary>
+    int UnknownKindLaps,
+    int? PaceAverageMs,
+    /// <summary>How much slower each lap is than the one before (ms, least squares over the pace laps). Negative = getting faster.</summary>
+    double? PaceTrendMsPerLap);
 
 /// <summary>Best valid lap of the user for one simulator + track + car.</summary>
 public sealed record LeaderboardEntryDto(
@@ -179,6 +187,8 @@ public sealed class AnalyticsService(IAppDbContext db, SessionService sessions, 
         var valid = timed.Where(l => l.IsValid).ToList();
         var validTimes = valid.Select(l => l.LapTimeMs!.Value).ToList();
         int? best = validTimes.Count > 0 ? validTimes.Min() : null;
+        var pace = valid.Where(l => l.Kind is null or Lap.PaceKind).ToList();
+        var paceTimes = pace.Select(l => l.LapTimeMs!.Value).ToList();
 
         var sectorCount = valid.Select(l => l.SectorTimesMs.Length).DefaultIfEmpty(0).Max();
         var sectors = Enumerable.Range(0, sectorCount).Select(i =>
@@ -204,7 +214,7 @@ public sealed class AnalyticsService(IAppDbContext db, SessionService sessions, 
             valid.Count,
             best,
             validTimes.Count > 0 ? (int)validTimes.Average() : null,
-            StdDev(validTimes),
+            StdDev(paceTimes),
             optimal,
             results.Select(r => r.MaxSpeedKph).Max(),
             Mean(results.Select(r => r.AvgSpeedKph)),
@@ -214,7 +224,11 @@ public sealed class AnalyticsService(IAppDbContext db, SessionService sessions, 
             laps.Select(l => new LapDeltaDto(l.Id, l.LapNumber, l.LapTimeMs, l.IsValid,
                 best is not null && l.LapTimeMs is not null ? l.LapTimeMs - best : null)).ToList(),
             pb?.LapTimeMs,
-            pb?.Id);
+            pb?.Id,
+            pace.Count,
+            pace.Count(l => l.Kind is null),
+            paceTimes.Count > 0 ? (int)paceTimes.Average() : null,
+            Trend(pace.Select(l => (l.LapNumber, l.LapTimeMs!.Value)).ToList()));
     }
 
     /// <summary>Personal records: the best valid lap per simulator + track + car, optionally for one simulator.</summary>
@@ -263,6 +277,16 @@ public sealed class AnalyticsService(IAppDbContext db, SessionService sessions, 
         if (values.Count < 2) return null;
         var mean = values.Average();
         return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (values.Count - 1));
+    }
+
+    /// <summary>With fewer laps a single one decides the slope.</summary>
+    internal const int MinTrendLaps = 5;
+
+    internal static double? Trend(IReadOnlyList<(int Number, int Ms)> laps)
+    {
+        if (laps.Count < MinTrendLaps) return null;
+        var (x, y) = (laps.Average(l => l.Number), laps.Average(l => l.Ms));
+        return laps.Sum(l => (l.Number - x) * (l.Ms - y)) / laps.Sum(l => (l.Number - x) * (l.Number - x));
     }
 
     private static float? Mean(IEnumerable<float?> values)

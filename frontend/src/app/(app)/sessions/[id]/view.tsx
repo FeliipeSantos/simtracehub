@@ -7,7 +7,7 @@ import { LapConditions } from "@/components/lap-conditions";
 import { cx, ErrorState, Loading } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { api, useApi } from "@/lib/api";
-import { clock, displayName, isoDateTime, lapTimePadded, sectorNote, sectorTime, sessionTypeLabel, simulatorName } from "@/lib/format";
+import { clock, displayName, isoDateTime, lapKindLabel, lapTimePadded, sectorNote, sectorTime, sessionTypeLabel, simulatorName } from "@/lib/format";
 import { exportLap, type LapExportFormat } from "@/lib/lap-export";
 import type { Lap, SessionAnalytics, SessionDetail, SessionSummary } from "@/types/api";
 
@@ -84,12 +84,22 @@ export function SessionDetailView() {
             <span className="tabular font-mono text-muted">{isoDateTime(s.startedAt, timeZone)}</span>
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+        {timedLaps.length > 1 && (
+          <Link
+            href={`/sessions/${s.id}/corners`}
+            className="inline-flex min-h-11 items-center rounded-[10px] bg-text px-5 text-base font-medium text-[#111] transition-colors hover:bg-white"
+          >
+            Análise por curva
+          </Link>
+        )}
         <Link
           href={leaderboardHref}
           className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-5 text-base font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]"
         >
           Classificações
         </Link>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -112,6 +122,8 @@ export function SessionDetailView() {
           <span className="text-muted">{lapTimePadded(a?.optimalLapMs)}</span>
         </InfoCard>
       </div>
+
+      {a && <PaceCards analytics={a} />}
 
       <section className="mt-6 rounded-[20px] border border-border bg-surface p-5 xl:p-7">
         <div className="mb-[18px] flex flex-wrap items-center justify-between gap-4">
@@ -184,6 +196,49 @@ export function SessionDetailView() {
       </section>
 
     </>
+  );
+}
+
+const seconds = (ms: number) => (ms / 1000).toFixed(3).replace(".", ",");
+
+/** Consistency of the laps that measure pace. Measured values only: no score is made up from them. */
+function PaceCards({ analytics: a }: { analytics: SessionAnalytics }) {
+  if (a.consistencyStdDevMs === null || a.paceAverageMs === null) return null;
+  const trend = a.paceTrendMsPerLap;
+  return (
+    <section aria-labelledby="pace-title" className="mt-4">
+      <h2 id="pace-title" className="sr-only">
+        Ritmo e consistência
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <InfoCard
+          title="Ritmo médio"
+          icon={<ClockIcon />}
+          hint={
+            `${a.paceLaps} ${a.paceLaps === 1 ? "volta limpa" : "voltas limpas"} de ritmo` +
+            (a.unknownKindLaps ? `, ${a.unknownKindLaps} sem tipo informado (podem incluir box)` : "")
+          }
+        >
+          <span className="text-text">{lapTimePadded(a.paceAverageMs)}</span>
+        </InfoCard>
+        <InfoCard title="Consistência" icon={<TargetIcon />} hint="Desvio padrão das voltas de ritmo: quanto menor, mais constante">
+          <span className="text-text">±{seconds(a.consistencyStdDevMs)} s</span>
+          <span className="ml-2 font-sans text-sm font-normal text-muted">
+            ({((a.consistencyStdDevMs / a.paceAverageMs) * 100).toFixed(2).replace(".", ",")}%)
+          </span>
+        </InfoCard>
+        <InfoCard
+          title="Tendência"
+          icon={<TrendIcon />}
+          hint={trend === null ? "Precisa de pelo menos 5 voltas de ritmo" : trend > 0 ? "Cada volta mais lenta que a anterior, em média" : "Cada volta mais rápida que a anterior, em média"}
+        >
+          <span className={trend === null ? "text-muted" : "text-text"}>
+            {trend === null ? "—" : `${trend > 0 ? "+" : "−"}${seconds(Math.abs(trend))} s`}
+          </span>
+          {trend !== null && <span className="ml-2 font-sans text-sm font-normal text-muted">por volta</span>}
+        </InfoCard>
+      </div>
+    </section>
   );
 }
 
@@ -279,6 +334,14 @@ function LapRow({
               title="Seu melhor tempo em todas as sessões nesta pista com este carro"
             >
               Melhor geral
+            </span>
+          )}
+          {l.kind && lapKindLabel[l.kind] && (
+            <span
+              className="inline-flex items-center rounded-md border border-border-strong px-2 py-0.5 text-xs leading-3 text-muted"
+              title={`${lapKindLabel[l.kind].hint} Não entra na consistência.`}
+            >
+              {lapKindLabel[l.kind].label}
             </span>
           )}
         </span>
@@ -554,6 +617,23 @@ function AwardIcon() {
     <svg {...iconProps}>
       <circle cx="12" cy="8" r="5" />
       <path d="m9 12.5-1.5 8.5 4.5-2.5 4.5 2.5-1.5-8.5" />
+    </svg>
+  );
+}
+
+function TargetIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4" />
+    </svg>
+  );
+}
+
+function TrendIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="m3 16 6-6 4 4 8-8M15 6h6v6" />
     </svg>
   );
 }

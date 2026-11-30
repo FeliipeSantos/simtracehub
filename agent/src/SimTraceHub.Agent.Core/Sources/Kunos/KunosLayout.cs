@@ -219,11 +219,18 @@ internal static class KunosOffsets
     public static readonly int GICurrentTime = G(nameof(KunosGraphicsCommon.iCurrentTime));
     public static readonly int GCurrentSectorIndex = G(nameof(KunosGraphicsCommon.currentSectorIndex));
     public static readonly int GLastSectorTime = G(nameof(KunosGraphicsCommon.lastSectorTime));
+    public static readonly int GIsInPit = G(nameof(KunosGraphicsCommon.isInPit));
     public static readonly int GTyreCompound = G(nameof(KunosGraphicsCommon.tyreCompound));
     public static readonly int GNormalizedPosition = G(nameof(KunosGraphicsCommon.normalizedCarPosition));
     /// <summary>Assetto Corsa: player coordinates directly after normalizedCarPosition.</summary>
     public static readonly int AcCarCoordinates = GNormalizedPosition + 4;
 
+    /// <summary>Assetto Corsa: coordinates (12 bytes), penalty time, flag, ideal line, pit lane.</summary>
+    public static readonly int AcFlag = AcCarCoordinates + 16;
+    public static readonly int AcIsInPitLane = AcCarCoordinates + 24;
+
+    public static readonly int AccFlag = A(nameof(AccGraphics.flag));
+    public static readonly int AccIsInPitLane = A(nameof(AccGraphics.isInPitLane));
     public static readonly int AccCarCoordinates = A(nameof(AccGraphics.carCoordinates));
     public static readonly int AccCarId = A(nameof(AccGraphics.carID));
     public static readonly int AccPlayerCarId = A(nameof(AccGraphics.playerCarID));

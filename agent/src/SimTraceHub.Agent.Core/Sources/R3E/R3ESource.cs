@@ -22,6 +22,8 @@ internal static class R3EOffsets
     public const int LayoutName = 664;             // u8char[64]
     public const int LayoutLength = 736;
     public const int SessionType = 780;
+    public const int InPitLane = 848;              // -1 = N/A
+    public const int FlagYellow = 932;             // r3e_flags.yellow, -1 = no data
     public const int CompletedLaps = 1028;
     public const int CurrentLapValid = 1032;
     public const int LapDistance = 1040;
@@ -94,6 +96,8 @@ public sealed class R3ESource(Func<string, IMemoryRegion?>? opener = null, Func<
             LastLapTimeMs = lastLap,
             LastLapValid = prevValid switch { 0 => false, 1 => true, _ => null },
             CurrentLapInvalid = currentValid switch { 0 => true, 1 => false, _ => null },
+            InPit = m.ReadInt32(R3EOffsets.InPitLane) switch { 0 => false, 1 => true, _ => null },
+            Caution = m.ReadInt32(R3EOffsets.FlagYellow) == 1,
             CurrentLapSectorsMs = ToSectors(ReadSplits(m, R3EOffsets.SectorTimeCurrentSelf), cumulative),
             LastLapSectorsMs = previousSplits.Length == 3 ? ToSectors(previousSplits, cumulative) : null,
             Distance = SourceUtil.Finite(m.ReadSingle(R3EOffsets.LapDistance)),

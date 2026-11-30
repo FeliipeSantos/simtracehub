@@ -135,6 +135,7 @@ internal sealed class LapConfiguration : IEntityTypeConfiguration<Lap>
     {
         b.ToTable("Laps");
         b.Property(x => x.TrackCondition).HasMaxLength(8);
+        b.Property(x => x.Kind).HasMaxLength(8);
         b.Property(x => x.TyreCompound).HasMaxLength(Lap.MaxCompoundLength);
         b.HasIndex(x => new { x.SessionId, x.LapNumber }).IsUnique();
         b.HasIndex(x => new { x.UserId, x.IsValid, x.LapTimeMs });

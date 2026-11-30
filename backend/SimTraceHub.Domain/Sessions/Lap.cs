@@ -25,7 +25,12 @@ public sealed class Lap : AuditableEntity, IUserOwned
     /// <summary>Track surface temperature (°C) at the end of the lap.</summary>
     public float? TrackTempC { get; private set; }
 
+    /// <summary>What the lap is, from the pits and flags reported by the game. Null: not enough to tell.</summary>
+    public string? Kind { get; private set; }
+
     public const int MaxCompoundLength = 40;
+    public const string PaceKind = "pace";
+    public static readonly string[] Kinds = [PaceKind, "out", "in", "pit", "start", "caution"];
     public static readonly string[] TrackConditions = ["dry", "wet"];
 
     public RaceSession? Session { get; private set; }
@@ -81,6 +86,14 @@ public sealed class Lap : AuditableEntity, IUserOwned
             if (t.Length > MaxCompoundLength) throw new DomainException("invalid_tyre_compound", $"tyreCompound must be at most {MaxCompoundLength} characters.");
             TyreCompound = t;
         }
+    }
+
+    /// <summary>Null keeps what is known.</summary>
+    public void UpdateKind(string? kind)
+    {
+        if (kind is null) return;
+        if (!Kinds.Contains(kind)) throw new DomainException("invalid_lap_kind", $"kind must be one of: {string.Join(", ", Kinds)}.");
+        Kind = kind;
     }
 
     /// <summary>Tolerance for rounding of each sector by the simulator.</summary>

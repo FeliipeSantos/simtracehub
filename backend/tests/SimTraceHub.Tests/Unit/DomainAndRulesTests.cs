@@ -186,6 +186,24 @@ public sealed class SessionAndBatchRulesTests
     }
 
     [Fact]
+    public void Lap_kind_is_one_of_the_known_ones_and_null_keeps_it()
+    {
+        var lap = Lap.Create(Guid.NewGuid(), Guid.NewGuid(), 1);
+        lap.UpdateKind("out");
+        lap.UpdateKind(null);
+        Assert.Equal("out", lap.Kind);
+        Assert.Throws<DomainException>(() => lap.UpdateKind("fast"));
+    }
+
+    [Fact]
+    public void Trend_is_the_slope_by_lap_number_and_needs_enough_laps()
+    {
+        Assert.Null(AnalyticsService.Trend([(1, 90_000), (2, 90_100), (3, 90_200), (4, 90_300)]));
+        Assert.Equal(100, AnalyticsService.Trend([(1, 90_000), (2, 90_100), (3, 90_200), (5, 90_400), (9, 90_800)])!.Value, 6);
+        Assert.Equal(-50, AnalyticsService.Trend([(1, 90_200), (2, 90_150), (3, 90_100), (4, 90_050), (5, 90_000)])!.Value, 6);
+    }
+
+    [Fact]
     public void Session_window_grows_with_new_data()
     {
         var start = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);

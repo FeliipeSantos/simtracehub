@@ -43,6 +43,8 @@ public sealed class BatchLap
     /// <summary>Air and track temperatures (°C) at the end of the lap.</summary>
     public float? AirTempC { get; set; }
     public float? TrackTempC { get; set; }
+    /// <summary>pace | out | in | pit | start | caution (null = the game does not report enough to tell).</summary>
+    public string? Kind { get; set; }
 }
 
 public sealed class BatchSample
