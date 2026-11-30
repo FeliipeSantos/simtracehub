@@ -27,7 +27,8 @@ internal sealed class TrayContext : ApplicationContext, IAgentController
         ("acc", "Assetto Corsa Competizione"),
         ("iracing", "iRacing"),
         ("r3e", "RaceRoom"),
-        ("f1-25", "F1 25"),
+        (AgentSettings.F1Pc, "F1 25 / 26"),
+        (AgentSettings.F1Console, "F1 25 / 26"),
         ("gt7", "Gran Turismo 7"),
     ];
 
@@ -53,6 +54,7 @@ internal sealed class TrayContext : ApplicationContext, IAgentController
         _store = store;
         _log = log;
         _settings = store.Load();
+        _settings.SplitF1Console();
         _settings.UsePlatformIfSignedOut(SignInPlatform());
         _deviceKey = store.ReadDeviceKey(_settings);
         _ui.CreateControl();
@@ -105,6 +107,8 @@ internal sealed class TrayContext : ApplicationContext, IAgentController
         var devSim = Environment.GetEnvironmentVariable("SIMTRACEHUB_DEVSIM") == "1";
         if (devSim) _log.Warn("Developer simulator mode enabled (SIMTRACEHUB_DEVSIM=1)");
         var console = ConsoleAddress.TryParse(_settings.F1ConsoleIp, out var address) ? address : null;
+        var f1Pc = !_settings.DisabledGames.Contains(AgentSettings.F1Pc);
+        var f1Console = !_settings.DisabledGames.Contains(AgentSettings.F1Console);
         var all = new (string Code, Func<ITelemetrySource> Create)[]
         {
             ("ams2", () => new Ams2Source(processCheck: devSim ? () => true : null)),
@@ -112,7 +116,7 @@ internal sealed class TrayContext : ApplicationContext, IAgentController
             ("ac", () => new KunosSource(KunosGame.Ac)),
             ("iracing", () => new IRacingSource()),
             ("r3e", () => new R3ESource()),
-            ("f1-25", () => new F1Source(_settings.F1UdpPort, _settings.F1ForwardPorts, console)),
+            (f1Pc ? AgentSettings.F1Pc : AgentSettings.F1Console, () => new F1Source(_settings.F1UdpPort, _settings.F1ForwardPorts, f1Console ? console : null, f1Pc)),
             ("gt7", () => new Gt7Source(console, log: _log.Info)),
         };
         var sources = all.Where(s => !_settings.DisabledGames.Contains(s.Code)).Select(s => s.Create()).ToArray();

@@ -5,13 +5,13 @@ namespace SimTraceHub.Agent.Core.Sources.F1;
 
 /// <summary>
 /// Decoder for the EA SPORTS F1 25 UDP telemetry ("F1 25 Telemetry Output Structures", packed, little-endian).
-/// The 2024 UDP format (selectable in F1 25) uses the same layouts for the packets read here.
+/// The 2024 UDP format (selectable in F1 25) uses the same layouts for the packets read here. The 2026 format (2026
+/// Season Pack) has 24 cars and other sizes per car: the fields read here keep their place, except the team.
 /// Keeps the latest state of the player's car and produces a frame on each car-telemetry packet.
 /// </summary>
 public sealed class F1Parser
 {
     public const int HeaderSize = 29;
-    public const int MaxCars = 22;
     public const int MotionCarSize = 60;
     public const int LapDataSize = 57;
     public const int TelemetryCarSize = 60;
@@ -25,7 +25,19 @@ public sealed class F1Parser
     public const byte PacketCarTelemetry = 6;
     public const byte PacketCarStatus = 7;
 
-    private static readonly HashSet<ushort> SupportedFormats = [2024, 2025];
+    /// <summary>What changes between the formats for the packets read here.</summary>
+    public sealed record Layout(int Cars, int Motion, int Participant, int Telemetry, int Status, bool WideIds);
+
+    public static readonly Layout Format2025 = new(22, MotionCarSize, ParticipantSize, TelemetryCarSize, CarStatusSize, false);
+    /// <summary>16-bit ids, 16-bit g-forces, 8-bit engine temperature and one more ERS value.</summary>
+    public static readonly Layout Format2026 = new(24, 54, 60, 59, 59, true);
+
+    private static Layout? LayoutOf(ushort format) => format switch
+    {
+        2024 or 2025 => Format2025,
+        2026 => Format2026,
+        _ => null,
+    };
 
     // Session
     private ulong _sessionUid;
@@ -61,7 +73,7 @@ public sealed class F1Parser
     {
         if (packet.Length < HeaderSize) return null;
         var format = BinaryPrimitives.ReadUInt16LittleEndian(packet);
-        if (!SupportedFormats.Contains(format)) return null;
+        if (LayoutOf(format) is not { } layout) return null;
 
         LastFormat = format;
         LastPacketAt = receivedAt;
@@ -69,7 +81,7 @@ public sealed class F1Parser
         var packetId = packet[6];
         var sessionUid = BinaryPrimitives.ReadUInt64LittleEndian(packet[7..]);
         var playerIndex = packet[27];
-        if (playerIndex >= MaxCars) return null;
+        if (playerIndex >= layout.Cars) return null;
 
         if (sessionUid != _sessionUid)
         {
@@ -93,23 +105,24 @@ public sealed class F1Parser
                 ReadLapData(body.Slice(playerIndex * LapDataSize, LapDataSize));
                 return null;
 
-            case PacketMotion when body.Length >= (playerIndex + 1) * MotionCarSize:
-                var motion = body.Slice(playerIndex * MotionCarSize, MotionCarSize);
+            case PacketMotion when body.Length >= (playerIndex + 1) * layout.Motion:
+                var motion = body.Slice(playerIndex * layout.Motion, layout.Motion);
                 _x = BinaryPrimitives.ReadSingleLittleEndian(motion);
                 _y = BinaryPrimitives.ReadSingleLittleEndian(motion[4..]);
                 _z = BinaryPrimitives.ReadSingleLittleEndian(motion[8..]);
                 return null;
 
-            case PacketParticipants when body.Length >= 1 + (playerIndex + 1) * ParticipantSize:
-                _teamId = body[1 + playerIndex * ParticipantSize + 3];
+            case PacketParticipants when body.Length >= 1 + (playerIndex + 1) * layout.Participant:
+                var participant = body.Slice(1 + playerIndex * layout.Participant, layout.Participant);
+                _teamId = layout.WideIds ? BinaryPrimitives.ReadUInt16LittleEndian(participant[5..]) : participant[3];
                 return null;
 
-            case PacketCarStatus when body.Length >= (playerIndex + 1) * CarStatusSize:
-                _visualCompound = body[playerIndex * CarStatusSize + 26];
+            case PacketCarStatus when body.Length >= (playerIndex + 1) * layout.Status:
+                _visualCompound = body[playerIndex * layout.Status + 26];
                 return null;
 
-            case PacketCarTelemetry when body.Length >= (playerIndex + 1) * TelemetryCarSize:
-                return BuildFrame(body.Slice(playerIndex * TelemetryCarSize, TelemetryCarSize));
+            case PacketCarTelemetry when body.Length >= (playerIndex + 1) * layout.Telemetry:
+                return BuildFrame(body.Slice(playerIndex * layout.Telemetry, layout.Telemetry));
 
             default:
                 return null;

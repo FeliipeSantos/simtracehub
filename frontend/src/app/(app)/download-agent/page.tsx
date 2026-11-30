@@ -16,6 +16,10 @@ const AGENT_RED = "#e5484d";
 
 /** Release notes of each published version (newest first). */
 const CHANGELOG: Record<string, string[]> = {
+  "0.4.7": [
+    "F1 25 / 26: PC e console ligados separadamente, com aviso quando os dois estão ativos.",
+    "Leitura do formato UDP 2026, do pacote da temporada 2026.",
+  ],
   "0.4.6": [
     "Página do agente com o visual do site, jogos em grade e o estado da gravação em destaque.",
   ],
@@ -80,7 +84,7 @@ const SIMULATORS: { name: string; setup: ReactNode }[] = [
   { name: "iRacing", setup: "Nenhum ajuste necessário. O iRacing disponibiliza a telemetria enquanto você está no carro." },
   { name: "RaceRoom", setup: "A telemetria já vem ligada. Inicie pelo Steam e saia dos boxes." },
   {
-    name: "F1 25",
+    name: "F1 25 / 26",
     setup: (
       <>
         Em <strong>Settings → Telemetry Settings</strong>, ligue <strong>UDP Telemetry</strong> e use a porta <strong>20777</strong>{" "}
@@ -88,7 +92,7 @@ const SIMULATORS: { name: string; setup: ReactNode }[] = [
         <br />
         <strong>No PS5 ou Xbox:</strong> deixe o agente aberto em um PC da mesma rede e informe o IP do console na página do agente. No
         jogo, em <strong>UDP IP Address</strong>, use o IP do PC (a página do agente mostra qual é), com{" "}
-        <strong>UDP Broadcast Mode</strong> desligado e <strong>UDP Format</strong> em 2025.
+        <strong>UDP Broadcast Mode</strong> desligado e <strong>UDP Format</strong> em 2025 ou 2026. Ligue só o que for usar (PC ou console): se os dois enviarem juntos, o agente grava o que começou primeiro.
       </>
     ),
   },
@@ -422,7 +426,7 @@ async function DownloadAgent() {
             <h4 className="mb-2 text-xl leading-[1.2] font-medium text-white">Captura automática e análise das voltas</h4>
             <p className="text-muted" style={{ lineHeight: 1.6 }}>
               Depois de autorizado, o agente percebe sozinho quando você entra em um simulador compatível (Automobilista 2, Assetto Corsa,
-              Assetto Corsa Competizione, iRacing, RaceRoom, F1 25 ou Gran Turismo 7), registra a telemetria a 60 Hz e envia para a sua conta. Depois é só
+              Assetto Corsa Competizione, iRacing, RaceRoom, F1 25 / 26 ou Gran Turismo 7), registra a telemetria a 60 Hz e envia para a sua conta. Depois é só
               abrir suas sessões, analisar cada volta e comparar com as suas melhores ou com as de outros pilotos.
             </p>
           </div>
@@ -433,7 +437,7 @@ async function DownloadAgent() {
             >
               <div className="mb-2 h-2 w-2 rounded-full bg-[#4cc38a]" />
               <span className="text-sm leading-[1.6] font-semibold text-white">Captura a 60 Hz enviada para a sua conta</span>
-              <span className="text-sm leading-[1.6] text-muted">Compatível com AMS2 • AC • ACC • iRacing • RaceRoom • F1 25 • GT7</span>
+              <span className="text-sm leading-[1.6] text-muted">Compatível com AMS2 • AC • ACC • iRacing • RaceRoom • F1 25 / 26 • GT7</span>
             </div>
           </div>
         </div>

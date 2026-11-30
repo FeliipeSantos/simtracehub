@@ -82,6 +82,7 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
   input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus { -webkit-text-fill-color: #fff; caret-color: #fff; -webkit-box-shadow: 0 0 0 1000px #202022 inset; transition: background-color 9999s; }
   .btn { height: 36px; padding: 0 16px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: #111; background: var(--text); }
   .btn:hover { background: #fff; } .btn:disabled { opacity: .6; cursor: wait; }
+  .notice { margin-top: 8px; padding: 9px 11px; border-radius: 9px; font-size: 12px; line-height: 1.45; color: #f7c66b; background: rgba(245,165,36,.1); border: 1px solid rgba(245,165,36,.35); }
   .hint { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--muted); } .hint:empty { display: none; }
   .hint.bad { color: var(--danger); }
   .msg { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--brand); } .msg:empty { display: none; } .msg.error { color: var(--danger); }
@@ -136,10 +137,11 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
     <div class="row"><h2 id="games-title">Gravar</h2><span class="count" id="count"></span></div>
     <ul class="games" id="games" aria-labelledby="games-title"></ul>
     <p class="msg" id="msg-games" role="status"></p>
+    <p class="notice hidden" id="f1-both" role="status"></p>
 
     <section class="card console">
       <form id="console-form">
-        <label class="field" for="console-ip"><b>IP do console</b> · F1 25 e GT7</label>
+        <label class="field" for="console-ip"><b>IP do console</b> · F1 e GT7</label>
         <div class="field-row"><input class="text" id="console-ip" placeholder="192.168.0.20" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Salvar</button></div>
       </form>
       <p class="msg" id="msg-console" role="status"></p>
@@ -147,9 +149,9 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
       <p class="hint" id="f1-status"></p>
       <p class="hint" id="gt7-status"></p>
       <details id="ports">
-        <summary>Portas UDP do F1 25 (<span id="port-label">20777</span>)</summary>
+        <summary>Portas UDP do F1 (<span id="port-label">20777</span>)</summary>
         <form id="port-form">
-          <label class="field" for="f1-port">Porta em que o F1 25 envia</label>
+          <label class="field" for="f1-port">Porta em que o F1 envia</label>
           <div class="field-row"><input class="text short" id="f1-port" inputmode="numeric" maxlength="5" autocomplete="off"></div>
           <label class="field" for="f1-forward">Repassar para outros programas</label>
           <div class="field-row"><input class="text" id="f1-forward" placeholder="20778, 20779" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Salvar</button></div>
@@ -170,7 +172,7 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
   const token = new URLSearchParams(location.search).get("token") || "";
   const $ = (id) => document.getElementById(id);
   // Short name and where each game runs, as shown in the grid.
-  const GAMES = { ams2: ["", "PC"], ac: ["", "PC"], acc: ["AC Competizione", "PC"], iracing: ["", "PC"], r3e: ["", "PC"], "f1-25": ["", "Console"], gt7: ["", "PS5"] };
+  const GAMES = { ams2: ["", "PC"], ac: ["", "PC"], acc: ["AC Competizione", "PC"], iracing: ["", "PC"], r3e: ["", "PC"], "f1-25": ["", "PC"], "f1-25-console": ["", "Console"], gt7: ["", "PS5"] };
   let state = null;
   let justSignedIn = false;
 
@@ -195,7 +197,7 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
     const gt7 = s.gt7Status || "";
     const queue = (s.statusText.match(/\d+ lote\(s\) na fila/) || [""])[0];
     if (!s.connected) return ["Sem conexão", "Suas voltas ficam guardadas neste PC e sobem quando a conexão voltar.", "bad"];
-    if (s.f1Error && on.some((g) => g.code === "f1-25")) return ["Porta do F1 25 ocupada", "Outro programa está usando a porta " + s.f1UdpPort + ". Feche-o ou troque a porta abaixo.", "bad"];
+    if (s.f1Error && on.some((g) => /^f1-25/.test(g.code))) return ["Porta do F1 ocupada", "Outro programa está usando a porta " + s.f1UdpPort + ". Feche-o ou troque a porta abaixo.", "bad"];
     if (on.length === 0) return ["Nenhum jogo ligado", "Marque abaixo os jogos que o agente deve gravar.", "warn"];
     if (s.currentGame) {
       const driving = /gravando/.test(s.statusText);
@@ -236,11 +238,16 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
     const on = (code) => s.games.some((g) => g.code === code && g.enabled);
     const pc = s.pcAddresses || [];
     const hasConsole = !!s.f1ConsoleIp;
-    put("pc-ip", hasConsole && on("f1-25") && pc.length ? "No F1 25 do console, use o IP deste PC: " + pc.join(" ou ") : "");
-    put("f1-status", on("f1-25") && s.f1ConsoleStatus ? "F1 25: " + s.f1ConsoleStatus : "");
+    put("pc-ip", hasConsole && on("f1-25-console") && pc.length ? "No F1 do console, use o IP deste PC: " + pc.join(" ou ") : "");
+    const f1Both = on("f1-25") && on("f1-25-console");
+    const f1NoIp = on("f1-25-console") && !hasConsole;
+    put("f1-both", f1NoIp ? "F1 25 / 26 no console está ligado, mas falta o IP do console abaixo."
+      : f1Both ? "F1 25 / 26 está ligado no PC e no console. Use um de cada vez: se os dois enviarem juntos, só o que começou primeiro é gravado." : "");
+    $("f1-both").classList.toggle("hidden", !f1NoIp && !f1Both);
+    put("f1-status", (on("f1-25") || on("f1-25-console")) && s.f1ConsoleStatus ? "F1: " + s.f1ConsoleStatus : "");
     put("gt7-status", hasConsole && on("gt7") && s.gt7Status ? "GT7: " + s.gt7Status : "");
     put("port-label", String(s.f1UdpPort));
-    $("f1-status").classList.toggle("bad", /não reconhecido|mas o IP informado/.test(s.f1ConsoleStatus || ""));
+    $("f1-status").classList.toggle("bad", /não reconhecido|mas o IP informado|ao mesmo tempo/.test(s.f1ConsoleStatus || ""));
     if (!full) return;
 
     const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.code : undefined;
@@ -259,6 +266,7 @@ b{color:#fff;display:block;font-size:18px;margin-bottom:6px}</style></head>
       box.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="#0b1f1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.2 5 8.7 9.5 3.6"/></svg>';
       const name = document.createElement("b");
       name.textContent = short || g.name;
+      if (where === "Console" || g.code === "f1-25") input.setAttribute("aria-label", g.name + " no " + (where === "PC" ? "PC" : "console"));
       const tag = document.createElement("span");
       tag.textContent = where;
       label.append(input, box, name, tag);

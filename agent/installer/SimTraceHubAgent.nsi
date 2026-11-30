@@ -1,5 +1,5 @@
 ; SimTraceHub Agent installer (NSIS, per-user: no administrator rights).
-; Build:  makensis -DVERSION=0.4.6 -DSRC=../dist installer/SimTraceHubAgent.nsi
+; Build:  makensis -DVERSION=0.4.7 -DSRC=../dist installer/SimTraceHubAgent.nsi
 ; The site serves release/SimTraceHubAgentSetup-<version>.zip: zip the new installer after every build (see README).
 
 Unicode true
@@ -7,7 +7,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.4.6"
+  !define VERSION "0.4.7"
 !endif
 !ifndef SRC
   !define SRC "..\dist"

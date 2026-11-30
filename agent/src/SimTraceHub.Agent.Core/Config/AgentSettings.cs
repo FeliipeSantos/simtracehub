@@ -27,7 +27,22 @@ public sealed class AgentSettings
     public string? F1ConsoleIp { get; set; }
     /// <summary>Simulator codes the user switched off in the agent page (all games are on by default).</summary>
     public List<string> DisabledGames { get; set; } = [];
+    /// <summary>Set once the F1 of this PC and of the console can be switched separately (0.4.7).</summary>
+    public bool F1ConsoleSplit { get; set; }
     public int SampleRateHz { get; set; } = 60;
+
+    public const string F1Pc = "f1-25";
+    public const string F1Console = "f1-25-console";
+
+    /// <summary>
+    /// Until 0.4.6 one switch covered both. The console starts on only for who was using it (address saved, F1 on).
+    /// </summary>
+    public void SplitF1Console()
+    {
+        if (F1ConsoleSplit) return;
+        F1ConsoleSplit = true;
+        if ((F1ConsoleIp is null || DisabledGames.Contains(F1Pc)) && !DisabledGames.Contains(F1Console)) DisabledGames.Add(F1Console);
+    }
 
     /// <summary>
     /// Signed out: go to the given platform at the next sign-in, whatever address an older version saved.

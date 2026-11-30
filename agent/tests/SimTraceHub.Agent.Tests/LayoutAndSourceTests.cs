@@ -513,6 +513,97 @@ public sealed class F1ParserTests
         Assert.Equal(90f, f.TyreTempRl);
     }
 
+    /// <summary>Sizes of the packets of the 2026 Season Pack specification.</summary>
+    [Fact]
+    public void Reads_the_2026_format_up_to_the_last_car()
+    {
+        var parser = new F1Parser();
+        var now = DateTimeOffset.UtcNow;
+        const byte last = 23;
+
+        var session = Packet(F1Parser.PacketSession, 926 - 29, format: 2026, player: last);
+        session[F1Parser.HeaderSize + 7] = 11;
+        parser.Accept(session, now);
+
+        var participants = Packet(F1Parser.PacketParticipants, 1470 - 29, format: 2026, player: last);
+        BinaryPrimitives.WriteUInt16LittleEndian(participants.AsSpan(F1Parser.HeaderSize + 1 + last * 60 + 5), 300);
+        parser.Accept(participants, now);
+
+        var motion = Packet(F1Parser.PacketMotion, 1325 - 29, format: 2026, player: last);
+        BinaryPrimitives.WriteSingleLittleEndian(motion.AsSpan(F1Parser.HeaderSize + last * 54 + 8), -42.5f);
+        parser.Accept(motion, now);
+
+        var status = Packet(F1Parser.PacketCarStatus, 1445 - 29, format: 2026, player: last);
+        status[F1Parser.HeaderSize + last * 59 + 26] = 17;
+        parser.Accept(status, now);
+
+        var lap = Packet(F1Parser.PacketLapData, 1399 - 29, format: 2026, player: last);
+        lap[F1Parser.HeaderSize + last * 57 + 33] = 4;
+        parser.Accept(lap, now);
+
+        var tel = Packet(F1Parser.PacketCarTelemetry, 1448 - 29, format: 2026, player: last);
+        var t = tel.AsSpan(F1Parser.HeaderSize + last * 59);
+        BinaryPrimitives.WriteUInt16LittleEndian(t, 301);
+        t[32] = 95;
+        var f = parser.Accept(tel, now)!;
+
+        Assert.Equal("f1-25", f.Simulator);
+        Assert.Equal("track-11", f.Track);
+        Assert.Equal("team-300", f.Car);
+        Assert.Equal(-42.5f, f.PosZ);
+        Assert.Equal("medium", f.TyreCompound);
+        Assert.Equal(4, f.Lap);
+        Assert.Equal(301f, f.Speed);
+        Assert.Equal(95f, f.TyreTempFl);
+        // The first car of a 2025 packet is not read with the sizes of 2026.
+        Assert.Null(new F1Parser().Accept(Packet(F1Parser.PacketCarTelemetry, 22 * 60 + 3, player: 22), now));
+    }
+
+    [Fact]
+    public void Pc_and_console_never_share_a_session()
+    {
+        var pc = System.Net.IPAddress.Loopback;
+        var console = System.Net.IPAddress.Parse("192.168.77.200");
+        var tel = Packet(F1Parser.PacketCarTelemetry, 22 * 60 + 3);
+        var now = DateTimeOffset.UtcNow;
+
+        using var both = new F1Source(console: console);
+        Assert.True(both.Accept(console, [1, 2, 3], now.AddSeconds(-1), out _)); // not telemetry: does not take the turn
+        Assert.True(both.Accept(pc, tel, now, out var frame));
+        Assert.NotNull(frame);
+        Assert.False(both.Accept(console, tel, now.AddSeconds(1), out frame));
+        Assert.Null(frame);
+        Assert.Contains("Gravando o PC", both.ConsoleStatus());
+        Assert.True(both.Accept(pc, tel, now.AddSeconds(2), out _));
+        Assert.True(both.Accept(console, tel, now.AddSeconds(6), out frame)); // the PC stopped: its turn
+        Assert.NotNull(frame);
+        Assert.False(both.Accept(pc, tel, now.AddSeconds(7), out _));
+
+        using var onlyConsole = new F1Source(console: console, pc: false);
+        Assert.False(onlyConsole.Accept(pc, tel, now, out _));
+        Assert.True(onlyConsole.Accept(console, tel, now, out _));
+
+        using var onlyPc = new F1Source();
+        Assert.False(onlyPc.Accept(console, tel, now, out _));
+        Assert.True(onlyPc.Accept(pc, tel, now, out _));
+    }
+
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData("192.168.0.20", false, true)]
+    [InlineData("192.168.0.20", true, false)]
+    public void Splitting_the_f1_switch_keeps_what_was_in_use(string? ip, bool f1Off, bool consoleOn)
+    {
+        var s = new SimTraceHub.Agent.Core.Config.AgentSettings { F1ConsoleIp = ip, DisabledGames = f1Off ? ["f1-25"] : [] };
+        s.SplitF1Console();
+        Assert.Equal(consoleOn, !s.DisabledGames.Contains("f1-25-console"));
+        Assert.Equal(f1Off, s.DisabledGames.Contains("f1-25"));
+
+        s.DisabledGames = [];
+        s.SplitF1Console(); // only once: the user's choice stays
+        Assert.Empty(s.DisabledGames);
+    }
+
     [Fact]
     public void Ignores_unknown_formats_and_short_packets()
     {

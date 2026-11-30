@@ -24,7 +24,7 @@ A API é consumida só pelo **SimTraceHub Agent** e pelo **BFF do Next.js**, sem
 ## SimTraceHub Agent
 
 Veja [agent/README.md](../agent/README.md). Resumo da arquitetura:
-- **Leitores por jogo:** AMS2, ACC, AC, iRacing, RaceRoom e F1 25, baseados nas especificações oficiais, e Gran Turismo 7 (interface não documentada). Cada um converte o formato do jogo para um `TelemetryFrame` normalizado.
+- **Leitores por jogo:** AMS2, ACC, AC, iRacing, RaceRoom e F1 25 / 26, baseados nas especificações oficiais, e Gran Turismo 7 (interface não documentada). Cada um converte o formato do jogo para um `TelemetryFrame` normalizado.
 - **SessionRecorder:** detecta sessões e voltas, fecha cada volta com o tempo publicado pelo jogo e corta os lotes do contrato v1.
 - **Fila em disco:** o lote é gravado antes do envio.
 - **Uploader:** idempotente pelo `batchId`, com backoff, pausa em 401 e quarentena para 400/409.

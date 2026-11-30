@@ -94,7 +94,7 @@ export const simulatorNames: Record<string, string> = {
   ac: "Assetto Corsa",
   iracing: "iRacing",
   r3e: "RaceRoom Racing Experience",
-  "f1-25": "EA SPORTS F1 25",
+  "f1-25": "EA SPORTS F1 25 / 26",
   gt7: "Gran Turismo 7",
 };
 
@@ -165,7 +165,7 @@ export const simulatorShortNames: Record<string, string> = {
   ac: "AC",
   acc: "ACC",
   iracing: "iRacing",
-  "f1-25": "F1 25",
+  "f1-25": "F1 25 / 26",
   gt7: "GT7",
   r3e: "R3E",
 };

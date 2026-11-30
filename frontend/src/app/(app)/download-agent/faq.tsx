@@ -49,13 +49,13 @@ const ITEMS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         Complete uma volta inteira na pista. No Automobilista 2, confira <strong>Options → System → Shared Memory</strong> em{" "}
-        <strong>Project CARS 2</strong>; no F1 25, confira se a telemetria UDP está ligada na mesma porta do agente. Veja também se o
+        <strong>Project CARS 2</strong>; no F1 25 / 26, confira se a telemetria UDP está ligada na mesma porta do agente. Veja também se o
         jogo está ligado na página do agente (menu <strong>Entrar…</strong>) e se o PC tem acesso à internet.
       </>
     ),
   },
   {
-    q: "Jogo F1 25 ou GT7 no console e nada chega ao agente",
+    q: "Jogo F1 25 / 26 ou GT7 no console e nada chega ao agente",
     a: (
       <>
         Confira na página do agente se o IP do console está certo: se chegarem dados de outro IP, ela mostra qual. No jogo, o IP deve ser

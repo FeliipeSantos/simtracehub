@@ -10,7 +10,7 @@ export const GAMES: { code: string; label: string }[] = [
   { code: "ams2", label: "AMS2" },
   { code: "ac", label: "Assetto Corsa" },
   { code: "acc", label: "Assetto Corsa Competizione" },
-  { code: "f1-25", label: "F1 25" },
+  { code: "f1-25", label: "F1 25 / 26" },
   { code: "gt7", label: "GT7" },
   { code: "iracing", label: "iRacing" },
   { code: "r3e", label: "RaceRoom" },

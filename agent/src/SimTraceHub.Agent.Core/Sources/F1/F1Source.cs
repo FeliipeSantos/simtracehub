@@ -8,7 +8,8 @@ namespace SimTraceHub.Agent.Core.Sources.F1;
 /// <summary>
 /// EA SPORTS F1 25 over UDP (in-game: Settings → Telemetry → UDP Telemetry On, port 20777, broadcast off).
 /// Accepts packets from this PC and, when configured, from one console of the local network; everything else is
-/// dropped. "Connected" means packets arrived in the last few seconds.
+/// dropped. One origin at a time: while one is sending, the other is ignored, so two games never share a session.
+/// "Connected" means packets arrived in the last few seconds.
 /// </summary>
 public sealed class F1Source : ITelemetrySource
 {
@@ -18,6 +19,12 @@ public sealed class F1Source : ITelemetrySource
     private readonly IReadOnlyList<int> _forwardPorts;
     private UdpClient? _forward;
     private readonly IPAddress? _console;
+    private readonly bool _pc;
+    /// <summary>Origin being recorded, and when the other one was last ignored because of it.</summary>
+    private Origin _active;
+    private DateTimeOffset _blockedAt = DateTimeOffset.MinValue;
+
+    private enum Origin { None, Pc, Console }
     private readonly F1Parser _parser = new();
     private DateTimeOffset _consoleAt = DateTimeOffset.MinValue;
     private DateTimeOffset _ignoredAt = DateTimeOffset.MinValue;
@@ -30,15 +37,17 @@ public sealed class F1Source : ITelemetrySource
 
     /// <param name="forwardPorts">Local ports that get a copy of every packet (other telemetry apps).</param>
     /// <param name="console">The only other machine whose packets are accepted.</param>
-    public F1Source(int port = 20777, IReadOnlyList<int>? forwardPorts = null, IPAddress? console = null)
+    /// <param name="pc">Accept the game running on this PC.</param>
+    public F1Source(int port = 20777, IReadOnlyList<int>? forwardPorts = null, IPAddress? console = null, bool pc = true)
     {
+        _pc = pc;
         _console = console;
         _port = port;
         _forwardPorts = (forwardPorts ?? []).Where(p => p is > 0 and <= 65535 && p != port).Distinct().ToList();
     }
 
     public string Code => "f1-25";
-    public string DisplayName => "EA SPORTS F1 25";
+    public string DisplayName => "EA SPORTS F1 25 / 26";
     public bool IsConnected { get; private set; }
 
     /// <summary>Last socket error (e.g. port already in use by another telemetry app).</summary>
@@ -75,11 +84,8 @@ public sealed class F1Source : ITelemetrySource
             try
             {
                 var result = await udp.ReceiveAsync(ct);
-                if (!IsAllowed(result.RemoteEndPoint.Address)) continue;
+                if (!Accept(result.RemoteEndPoint.Address, result.Buffer, DateTimeOffset.UtcNow, out var frame)) continue;
                 Forward(result.Buffer);
-
-                TelemetryFrame? frame;
-                lock (_parser) frame = _parser.Accept(result.Buffer, DateTimeOffset.UtcNow);
                 if (frame is not null)
                 {
                     _frames.Enqueue(frame);
@@ -127,20 +133,35 @@ public sealed class F1Source : ITelemetrySource
         }
     });
 
-    /// <summary>This PC or the configured console. Remembers who else is sending, to help the user set the address.</summary>
-    private bool IsAllowed(IPAddress sender)
+    /// <summary>
+    /// Reads a packet of this PC or of the configured console. Remembers who else is sending, to help the user set the
+    /// address. False when the packet must be ignored.
+    /// </summary>
+    internal bool Accept(IPAddress sender, byte[] packet, DateTimeOffset now, out TelemetryFrame? frame)
     {
-        if (IPAddress.IsLoopback(sender) || IsLocalAddress(sender)) return true;
-        var now = DateTimeOffset.UtcNow;
+        frame = null;
+        var origin = IPAddress.IsLoopback(sender) || IsLocalAddress(sender) ? Origin.Pc
+            : sender.Equals(_console) ? Origin.Console : Origin.None;
         lock (_parser)
         {
-            if (sender.Equals(_console))
+            if (origin == Origin.None)
             {
-                _consoleAt = now;
-                return true;
+                if (Config.PlatformAddress.IsPrivate(sender)) (_ignored, _ignoredAt) = (sender, now);
+                return false;
             }
-            if (Config.PlatformAddress.IsPrivate(sender)) (_ignored, _ignoredAt) = (sender, now);
-            return false;
+            if (origin == Origin.Pc && !_pc) return false;
+            if (origin == Origin.Console) _consoleAt = now;
+            if (_active != Origin.None && origin != _active && now - _parser.LastPacketAt < Timeout)
+            {
+                _blockedAt = now;
+                return false;
+            }
+
+            var before = _parser.LastPacketAt;
+            frame = _parser.Accept(packet, now);
+            // Only telemetry of the game takes the turn, not whatever else reaches the port.
+            if (_parser.LastPacketAt != before) _active = origin;
+            return true;
         }
     }
 
@@ -150,13 +171,17 @@ public sealed class F1Source : ITelemetrySource
         lock (_parser)
         {
             var recent = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(6);
+            if (_blockedAt > recent)
+                return _active == Origin.Pc
+                    ? "PC e console estão enviando ao mesmo tempo. Gravando o PC; o console está sendo ignorado."
+                    : "PC e console estão enviando ao mesmo tempo. Gravando o console; o PC está sendo ignorado.";
             if (_console is not null && _consoleAt > recent)
                 return _parser.LastPacketAt > recent
                     ? "Recebendo dados do console."
-                    : "O console está enviando dados em um formato não reconhecido. No jogo, use o formato UDP 2025.";
+                    : "O console está enviando dados em um formato não reconhecido. No jogo, use o formato UDP 2025 ou 2026.";
             if (_ignoredAt > recent)
                 return _console is null
-                    ? $"Há dados chegando de {_ignored}. Se for o seu console, informe esse IP."
+                    ? $"Há dados chegando de {_ignored}. Se for o seu console, ligue F1 25 / 26 no console e informe esse IP."
                     : $"Há dados chegando de {_ignored}, mas o IP informado é {_console}.";
             return _console is null ? string.Empty : "Aguardando dados do console.";
         }

@@ -109,7 +109,7 @@ export default function LandingPage() {
               </ButtonLink>
               <DownloadAgentButton variant="secondary" className="px-5 py-3 text-base" />
             </div>
-            <p className="mt-4 text-xs text-faint">Agente para Windows: Automobilista 2, ACC, Assetto Corsa, iRacing, RaceRoom e F1 25.</p>
+            <p className="mt-4 text-xs text-faint">Agente para Windows: Automobilista 2, ACC, Assetto Corsa, iRacing, RaceRoom e F1 25 / 26.</p>
           </div>
           <HeroIllustration />
         </div>
