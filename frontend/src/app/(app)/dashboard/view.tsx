@@ -327,7 +327,7 @@ function PersonalBests({ data }: { data: Dashboard }) {
       <ul className="flex flex-col gap-3">
         {data.personalBests.map((pb) => (
           <li key={pb.lapId}>
-            <Link href={`/sessions/${pb.sessionId}`} className={cx(CARD, "flex flex-wrap items-center gap-x-4 gap-y-2 px-[22px] py-[18px] transition-colors hover:border-border-strong")}>
+            <Link href={`/sessions/${pb.sessionId}`} className={cx(CARD, "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-[18px] transition-colors hover:border-border-strong")}>
               <TrackOutline lapId={pb.lapId} track={prettyName(pb.trackName)} />
               <div className="min-w-[160px] flex-1">
                 <div className="text-[15px] font-semibold text-text">{prettyName(pb.trackName)}</div>
