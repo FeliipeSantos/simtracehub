@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { cx, ErrorState, Loading, Skeleton } from "@/components/ui";
+import { cx, ErrorState, Loading, PageHeader, Skeleton } from "@/components/ui";
 import { useUser } from "@/components/user-context";
 import { useApi } from "@/lib/api";
 import { displayName, simulatorName, simulatorNames } from "@/lib/format";
@@ -61,9 +61,6 @@ export function Icon({ children, size = 16, color, className }: { children: Reac
   );
 }
 
-/** "Selected" pill used by the tabs and the period switch (as on the reference). */
-const ACTIVE_PILL = "border-[rgba(237,237,237,0.16)] bg-[linear-gradient(135deg,rgba(237,237,237,0.1),rgba(237,237,237,0.12))] text-white";
-
 export function ProfileView({ tab }: { tab: ProfileTabId }) {
   const user = useUser();
   const current = TABS.find((t) => t.id === tab)!;
@@ -74,29 +71,20 @@ export function ProfileView({ tab }: { tab: ProfileTabId }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
-        <div>
-          <p className="fx-section-tag">Conta de usuário e configurações</p>
-          <h1 className="text-[2rem] leading-[1.2] font-medium text-white">{current.title}</h1>
-        </div>
-        <nav className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-[rgba(24,24,25,0.85)] p-1" role="tablist" aria-label="Abas do perfil">
-          {TABS.map((t) => (
-            <Link
-              key={t.id}
-              href={t.href}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={cx(
-                "inline-flex min-h-[45px] items-center gap-[.55rem] rounded-lg border px-5 py-[.55rem] text-[.9rem] leading-[1.6] font-semibold transition-colors",
-                tab === t.id ? ACTIVE_PILL : "border-transparent text-faint hover:bg-[#ffffff0d] hover:text-white",
-              )}
-            >
-              <Icon color={t.iconColor}>{t.icon}</Icon>
-              <span>{t.label}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <PageHeader
+        tag="Conta e configurações"
+        title={current.title}
+        action={
+          <nav className="fx-seg" aria-label="Seção">
+            {TABS.map((t) => (
+              <Link key={t.id} href={t.href} aria-current={tab === t.id ? "page" : undefined} data-on={tab === t.id} className="fx-tab">
+                <Icon>{t.icon}</Icon>
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      />
 
       {tab === "perfil" && <ProfileTab user={user.data} />}
       {tab === "configuracoes" && <SettingsTab user={user.data} reload={user.reload} />}
@@ -111,7 +99,7 @@ function memberSince(iso: string, timeZone: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-const CATEGORY_COLORS = { game: "#ededed", track: "#4cc38a", car: "#a970ff" } as const;
+const CATEGORY_COLORS = { game: "#ededed", track: "#4cc38a", car: "#c46bff" } as const;
 
 function ProfileTab({ user }: { user: UserDto }) {
   const params = useSearchParams();
@@ -124,26 +112,25 @@ function ProfileTab({ user }: { user: UserDto }) {
 
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-2xl border border-border bg-[rgba(33,33,34,0.75)] p-6 shadow-[0_8px_32px_#00000059] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-[#ededed]">
-        <div className="grid items-center gap-6 xl:grid-cols-[minmax(0,405fr)_minmax(0,835fr)]">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-[#ededed] bg-[linear-gradient(135deg,rgba(237,237,237,0.1),rgba(237,237,237,0.14))] text-[1.85rem] font-semibold text-white">
+      <section className="fx-card mb-8 p-[22px]">
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex min-w-0 flex-[1_1_320px] items-center gap-4">
+            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-brand/50 bg-surface-2 text-[28px] font-bold text-text shadow-[0_0_0_4px_rgba(45,212,191,0.08)]">
               {user.displayName.trim().charAt(0).toUpperCase() || "?"}
             </div>
-            <div className="min-w-0 flex-1">
-              <h2 className="mb-1 truncate text-[1.65rem] leading-[1.2] font-medium tracking-[-0.02em] text-white">{user.displayName}</h2>
-              <div className="mb-1 truncate font-mono text-[.92rem] text-faint">{user.email}</div>
-              <div className="text-sm text-muted">
-                Membro desde <span className="font-semibold text-white">{memberSince(user.createdAt, user.timeZone)}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 className="truncate text-2xl leading-[1.3] font-bold tracking-[-0.4px] text-text">{user.displayName}</h2>
+              <div className="truncate font-mono text-[13px] text-muted">{user.email}</div>
+              <div className="text-[13px] text-faint">
+                Membro desde <span className="font-semibold text-text">{memberSince(user.createdAt, user.timeZone)}</span>
               </div>
             </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Metric label="Tempo pilotado" value={s ? trackTime(s.driveTimeMs) : null} hint="Tempo total de pista" color="#ededed" />
-            <Metric label="Voltas pilotadas" value={s ? String(s.laps) : null} hint="Voltas com telemetria" color="#4cc38a" />
-            <Metric label="Taxa de voltas limpas" value={s ? `${s.cleanRate.toFixed(1)}%` : null} hint="Porcentagem de voltas válidas" color="#a1a1a6" />
-            <Metric label="Total de sessões" value={s ? String(s.sessions) : null} hint="Sessões gravadas" color="#f5a524" />
+          <div className="grid flex-[999_1_640px] grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
+            <Metric label="Tempo pilotado" value={s ? trackTime(s.driveTimeMs) : null} hint="Tempo total de pista" />
+            <Metric label="Voltas pilotadas" value={s ? String(s.laps) : null} hint="Voltas com telemetria" />
+            <Metric label="Voltas limpas" value={s ? `${s.cleanRate.toFixed(1)}%` : null} bar={s?.cleanRate ?? 0} />
+            <Metric label="Total de sessões" value={s ? String(s.sessions) : null} hint="Sessões gravadas" />
           </div>
         </div>
         {all.error && (
@@ -153,43 +140,23 @@ function ProfileTab({ user }: { user: UserDto }) {
         )}
       </section>
 
-      <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <span className="fx-section-tag block" style={{ marginBottom: 4 }}>Rankings favoritos de sim racing</span>
-          <h2 className="text-[1.5rem] leading-[1.2] font-medium text-white">Top 10 jogos, pistas e carros</h2>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] text-faint">Rankings favoritos de sim racing</span>
+          <h2 className="fx-h2 !text-[22px]">Top 10 jogos, pistas e carros</h2>
         </div>
-        <div className="inline-flex gap-1 rounded-xl border border-border bg-[rgba(24,24,25,0.85)] p-1">
-          <PeriodLink
-            active={period === "all"}
-            href="/profile"
-            icon={
-              <>
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </>
-            }
-          >
-            Geral (Todo o período)
+        <nav className="fx-seg" aria-label="Período">
+          <PeriodLink active={period === "all"} href="/profile">
+            Geral (todo o período)
           </PeriodLink>
-          <PeriodLink
-            active={period === "3m"}
-            href="/profile?period=3m"
-            icon={
-              <>
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </>
-            }
-          >
+          <PeriodLink active={period === "3m"} href="/profile?period=3m">
             Últimos 3 meses
           </PeriodLink>
-        </div>
+        </nav>
       </div>
 
       {favorites.error && <ErrorState error={favorites.error} onRetry={favorites.reload} />}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-3">
         <Category
           title="Jogos favoritos"
           kind="game"
@@ -200,7 +167,6 @@ function ProfileTab({ user }: { user: UserDto }) {
         <Category
           title="Pistas favoritas"
           kind="track"
-          top10
           icon={
             <>
               <circle cx="12" cy="12" r="10" />
@@ -213,7 +179,6 @@ function ProfileTab({ user }: { user: UserDto }) {
         <Category
           title="Carros favoritos"
           kind="car"
-          top10
           icon={
             <>
               <path d="M12 2L2 7l10 5 10-5-10-5z" />
@@ -229,34 +194,25 @@ function ProfileTab({ user }: { user: UserDto }) {
   );
 }
 
-function Metric({ label: title, value, hint, color }: { label: string; value: string | null; hint: string; color: string }) {
+function Metric({ label: title, value, hint, bar }: { label: string; value: string | null; hint?: string; /** 0..100 */ bar?: number }) {
   return (
-    <div className="h-full rounded-[14px] border border-border bg-[rgba(255,255,255,0.024)] p-4">
-      <span className="mb-[.4rem] block text-[.78rem] leading-[1.6] font-semibold text-faint">{title}</span>
-      {value === null ? (
-        <Skeleton className="h-[25px] w-16" />
+    <div className="fx-inset flex flex-col gap-1.5 px-4 py-3.5">
+      <span className="text-xs text-faint">{title}</span>
+      {value === null ? <Skeleton className="h-8 w-16" /> : <span className={cx("tabular font-mono text-2xl leading-[1.3] font-bold", bar !== undefined ? "text-brand" : "text-text")}>{value}</span>}
+      {bar !== undefined ? (
+        <span className="mt-auto mb-1 block h-1 overflow-hidden rounded-[2px] bg-surface-2" aria-hidden>
+          <span className="block h-full bg-brand" style={{ width: `${bar}%` }} />
+        </span>
       ) : (
-        <div className="tabular font-mono text-[1.4rem] leading-[1.1] font-semibold" style={{ color }}>
-          {value}
-        </div>
+        <span className="text-xs text-muted">{hint}</span>
       )}
-      <div className="mt-1 text-sm leading-[1.6] text-muted">{hint}</div>
     </div>
   );
 }
 
-function PeriodLink({ active, href, icon, children }: { active: boolean; href: string; icon: ReactNode; children: ReactNode }) {
+function PeriodLink({ active, href, children }: { active: boolean; href: string; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "true" : undefined}
-      className={cx(
-        "inline-flex items-center gap-2 rounded-lg border px-5 py-2 text-[.85rem] leading-[1.6] font-semibold transition-colors",
-        active ? ACTIVE_PILL : "border-transparent text-faint hover:bg-[#ffffff0d] hover:text-white",
-      )}
-    >
-      <Icon size={15}>{icon}</Icon>
+    <Link href={href} scroll={false} aria-current={active ? "true" : undefined} data-on={active} className="fx-tab">
       {children}
     </Link>
   );
@@ -271,14 +227,12 @@ const RANK_STYLES = [
 function Category({
   title,
   icon,
-  top10,
   items,
   kind,
   empty,
 }: {
   title: string;
   icon: ReactNode;
-  top10?: boolean;
   items: FavoriteItem[] | undefined;
   kind: "game" | "track" | "car";
   empty: string;
@@ -286,17 +240,15 @@ function Category({
   const color = CATEGORY_COLORS[kind];
   const max = Math.max(1, ...(items ?? []).map((i) => i.driveTimeMs));
   return (
-    <section className="flex h-full flex-col rounded-[14px] border border-border bg-[rgba(33,33,34,0.7)] p-5 transition-[border-color,box-shadow] hover:border-[#ededed29] hover:shadow-[0_6px_24px_#0000004d]">
-      <div className="mb-5 flex items-center justify-between border-b border-[#ffffff0f] pb-3">
-        <h3 className="flex items-center gap-[.6rem] text-[1.05rem] leading-[1.2] font-medium text-white">
+    <section className="fx-card flex h-full flex-col gap-3.5 p-[18px]">
+      <div className="flex items-center justify-between">
+        <h3 className="flex items-center gap-2 text-base leading-[1.2] font-bold text-text">
           <Icon size={20} color={color}>
             {icon}
           </Icon>
           <span>{title}</span>
         </h3>
-        {top10 && (
-          <span className="rounded border border-[#ffffff1f] bg-[#ffffff12] px-[.45rem] py-[.15rem] text-[.7rem] font-semibold text-muted">Top 10</span>
-        )}
+        <span className="font-mono text-[11px] text-faint">TOP 10</span>
       </div>
 
       {!items && (
@@ -312,18 +264,18 @@ function Category({
         </div>
       )}
       {items && items.length > 0 && (
-        <ol className="flex flex-1 flex-col gap-[.85rem]">
+        <ol className="flex flex-1 flex-col gap-2">
           {items.map((item, i) => {
             const name =
               kind === "game" ? simulatorName({ code: item.code, name: item.name }) : displayName({ code: item.code, name: item.name });
             const meta = kind === "game" || !item.simulator ? null : (simulatorNames[item.simulator] ?? item.simulator);
-            const laps = `(${item.laps} ${item.laps === 1 ? "volta" : "voltas"})`;
+            const laps = `· ${item.laps} ${item.laps === 1 ? "volta" : "voltas"}`;
             const pct = (item.driveTimeMs / max) * 100;
             return (
               <li
                 key={`${item.simulator}-${item.code}`}
                 title={`${name} (${trackTime(item.driveTimeMs)} • ${item.laps} ${item.laps === 1 ? "volta" : "voltas"})`}
-                className="flex min-w-0 flex-col gap-[.35rem] overflow-hidden rounded-lg bg-[rgba(255,255,255,0.02)] px-[.55rem] py-[.45rem] transition-colors hover:bg-[#ffffff0d]"
+                className="fx-inset flex min-w-0 flex-col gap-2 overflow-hidden p-3"
               >
                 <div className="flex w-full min-w-0 items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
@@ -336,7 +288,7 @@ function Category({
                       {i + 1}
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                      <span className="block max-w-full truncate text-[.88rem] leading-[1.6] font-semibold text-white">{name}</span>
+                      <span className="block max-w-full truncate text-sm leading-[1.5] font-semibold text-text">{name}</span>
                       {meta && <span className="truncate text-[.72rem] leading-[1.6] text-faint">{meta}</span>}
                     </div>
                   </div>
@@ -347,7 +299,7 @@ function Category({
                     <span className="text-[.72rem] text-faint">{laps}</span>
                   </div>
                 </div>
-                <div className="h-[7px] w-full overflow-hidden rounded bg-[rgba(255,255,255,0.07)]" title={`${name}: ${trackTime(item.driveTimeMs)} (${pct.toFixed(0)}% do favorito)`}>
+                <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-surface-2" title={`${name}: ${trackTime(item.driveTimeMs)} (${pct.toFixed(0)}% do favorito)`}>
                   <div className="h-full rounded" style={{ width: `${Math.max(2, pct)}%`, background: color }} />
                 </div>
               </li>

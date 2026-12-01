@@ -61,6 +61,20 @@ public sealed class Gt7Tests
     }
 
     [Fact]
+    public void Extra_channels()
+    {
+        var d = Packet(0, 0, 1, flags: 1 | (1 << 11));
+        Gt7Packet.Crypt(d); // plain
+        void F(int o, float v) => BinaryPrimitives.WriteSingleLittleEndian(d.AsSpan(o), v);
+        F(0x30, 0.5f); F(0x44, 60); F(0x48, 100); F(0xA4, -150); F(0xA8, -151); F(0xAC, -152); F(0xB0, -153);
+        Gt7Packet.Crypt(d);
+        Assert.True(Gt7Packet.TryRead(d, out var p));
+        Assert.Equal((0.5f, 60f, 100f, -150f, -153f, true), (p.YawRate, p.Fuel, p.FuelCapacity, p.WheelFl, p.WheelRr, p.TcsActive));
+        var x = new Gt7Tracker().Accept(p).Extra!;
+        Assert.Equal((0.5, 60.0, 151.0, 1.0), (x["yaw"], x["fuel"], x["wheelFR"], x["tc"]));
+    }
+
+    [Fact]
     public void Steering_is_in_degrees_and_positive_to_the_right()
     {
         // 0.5 rad in the game is to the left.

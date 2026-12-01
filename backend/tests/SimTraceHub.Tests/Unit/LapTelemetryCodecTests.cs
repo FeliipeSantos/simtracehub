@@ -30,6 +30,26 @@ public sealed class LapTelemetryCodecTests
     }
 
     [Fact]
+    public void Extra_channels_keep_their_value_whatever_the_precision()
+    {
+        var t0 = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        string[] extras =
+        [
+            "{\"whole\":412,\"tenth\":26.9,\"hundredth\":-1.25,\"thousandth\":0.125,\"mixed\":7,\"finer\":0.12345}",
+            "{\"whole\":-3,\"tenth\":0.1,\"hundredth\":0,\"thousandth\":-0.001,\"mixed\":7.5,\"finer\":2}",
+            "{\"whole\":0}",
+        ];
+        var samples = extras.Select((x, i) => new TelemetrySample { Time = t0.AddMilliseconds(16 * i), LapNumber = 1, Extra = x }).ToList();
+        var back = LapTelemetryCodec.Decode(LapTelemetryCodec.Encode(samples, 1), Guid.Empty);
+        double? Read(int i, string name) => TelemetryChannels.ReadExtra(back[i].Extra, name) is { } v ? Math.Round(v, 4) : null;
+        Assert.Equal((412.0, 26.9, -1.25, 0.125, 7.0, 0.123), (Read(0, "whole")!.Value, Read(0, "tenth")!.Value, Read(0, "hundredth")!.Value, Read(0, "thousandth")!.Value, Read(0, "mixed")!.Value, Read(0, "finer")!.Value));
+        Assert.Equal((-3.0, 0.1, 0.0, -0.001, 7.5, 2.0), (Read(1, "whole")!.Value, Read(1, "tenth")!.Value, Read(1, "hundredth")!.Value, Read(1, "thousandth")!.Value, Read(1, "mixed")!.Value, Read(1, "finer")!.Value));
+        Assert.Equal((0.0, null), (Read(2, "whole")!.Value, Read(2, "tenth")));
+        // Packed again (late samples are merged into the blob): the same.
+        Assert.Equal(back.Select(s => s.Extra), LapTelemetryCodec.Decode(LapTelemetryCodec.Encode(back, 1), Guid.Empty).Select(s => s.Extra));
+    }
+
+    [Fact]
     public void Round_trip_keeps_every_sample_within_the_quantization_step()
     {
         var input = Lap(3000);

@@ -8,18 +8,19 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-type ButtonProps = ComponentProps<"button"> & { variant?: "primary" | "secondary" | "ghost" | "danger"; loading?: boolean };
+type ButtonProps = ComponentProps<"button"> & { variant?: "primary" | "secondary" | "outline" | "ghost" | "danger"; loading?: boolean };
 
 // Buttons: 44 px tall, 10 px radius, 500 weight (primary is white with dark text).
 const buttonStyles = {
   primary: "bg-accent text-[#161617] hover:bg-accent-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]",
   secondary: "bg-[rgba(237,237,237,0.03)] text-text border border-border-strong hover:bg-[rgba(237,237,237,0.07)]",
+  outline: "border border-border-strong text-text hover:bg-surface-2",
   ghost: "text-muted hover:text-text hover:bg-surface-2",
   danger: "bg-[rgba(237,237,237,0.04)] text-danger border border-border-strong hover:border-danger/60",
 };
 
 const buttonBase =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-5 text-base font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-[18px] text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Button({ variant = "primary", loading, className, children, disabled, ...rest }: ButtonProps) {
   return (
@@ -47,7 +48,7 @@ export function ButtonLink({ href, variant = "primary", className, children }: {
 
 export function Card({ className, children, ...rest }: ComponentProps<"section">) {
   return (
-    <section {...rest} className={cx("rounded-[20px] border border-border bg-surface p-5 sm:p-7", className)}>
+    <section {...rest} className={cx("fx-card p-5 sm:p-6", className)}>
       {children}
     </section>
   );
@@ -57,8 +58,8 @@ export function CardHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <div className="mb-5 flex items-start justify-between gap-4">
       <div>
-        {subtitle && <p className="fx-section-tag !mb-1">{subtitle}</p>}
-        <h2 className="text-xl leading-tight font-medium text-white">{title}</h2>
+        {subtitle && <p className="mb-1 text-[13px] text-faint">{subtitle}</p>}
+        <h2 className="fx-h2">{title}</h2>
       </div>
       {action}
     </div>
@@ -67,22 +68,22 @@ export function CardHeader({ title, subtitle, action }: { title: ReactNode; subt
 
 export function Stat({ label, value, hint, accent }: { label: string; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
   return (
-    <div className="rounded-[14px] border border-border bg-[rgba(255,255,255,0.024)] p-[18.4px]">
-      <p className="mb-1.5 text-[0.78rem] font-semibold text-faint">{label}</p>
-      <p className={cx("tabular font-mono text-[28px] leading-[1.1] font-semibold", accent ? "text-white" : "text-text")}>{value}</p>
+    <div className="fx-inset px-4 py-3.5">
+      <p className="mb-1.5 text-xs text-faint">{label}</p>
+      <p className={cx("tabular font-mono text-2xl leading-[1.2] font-bold", accent ? "text-brand" : "text-text")}>{value}</p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );
 }
 
-/** Page title block: optional small tag, 32 px / 500 title and 16 px secondary description. */
+/** Page title block: optional small tag, title and description, with the actions on the right. */
 export function PageHeader({ title, description, action, tag }: { title: string; description?: ReactNode; action?: ReactNode; tag?: string }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
-      <div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
         {tag && <p className="fx-section-tag">{tag}</p>}
-        <h1 className="mb-1 text-[2rem] leading-[1.2] font-medium text-white">{title}</h1>
-        {description && <p className="text-base text-muted">{description}</p>}
+        <h1 className="fx-title">{title}</h1>
+        {description && <p className="mt-1 text-[15px] text-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -128,8 +129,8 @@ export function ErrorState({ error, onRetry }: { error: ApiError | Error; onRetr
 
 export function EmptyState({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-12 text-center">
-      <p className="font-medium text-text">{title}</p>
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-border-strong px-6 py-14 text-center">
+      <p className="font-semibold text-text">{title}</p>
       {description && <div className="mt-2 max-w-md text-sm text-muted">{description}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -200,6 +201,38 @@ export function Pagination({ page, totalPages, onPage }: { page: number; totalPa
   );
 }
 
+/** Link back to the previous level, with where the page is. */
+export function Breadcrumb({ href, label, crumb, children }: { href: string; label: string; crumb?: ReactNode; children?: ReactNode }) {
+  return (
+    <nav className="mb-4 flex flex-wrap items-center gap-2 text-[13px] leading-[1.6]" aria-label="Trilha">
+      <Link href={href} className="inline-flex min-h-9 items-center text-muted transition-colors hover:text-text">
+        ← {label}
+      </Link>
+      {crumb && (
+        <>
+          <span className="text-faint" aria-hidden>
+            /
+          </span>
+          <span className="text-text">{crumb}</span>
+        </>
+      )}
+      {children}
+    </nav>
+  );
+}
+
+/** Square button with an arrow at the end of a row that opens something. */
+export function OpenMark() {
+  return (
+    <span
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-strong text-text transition-colors group-hover:border-[rgba(237,237,237,0.3)] group-hover:bg-surface-2"
+      aria-hidden
+    >
+      ›
+    </span>
+  );
+}
+
 export { LOGO_MARK_PATHS } from "@/lib/logo";
 import { LOGO_MARK_PATHS } from "@/lib/logo";
 
@@ -217,10 +250,10 @@ export function LogoMark({ className = "h-7 w-7", color = LOGO_GREY }: { classNa
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+export function Logo({ className, color }: { className?: string; color?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <LogoMark />
+      <LogoMark color={color} />
       <span className="text-xl font-semibold">
         SimTrace<span style={{ color: LOGO_GREY }}>Hub</span>
       </span>

@@ -137,12 +137,24 @@ public sealed class KunosSource : SharedMemorySource
             TyreTempFr = SourceUtil.TyreTemp(Physics.ReadSingle(O.PTyreCoreTemp + 4)),
             TyreTempRl = SourceUtil.TyreTemp(Physics.ReadSingle(O.PTyreCoreTemp + 8)),
             TyreTempRr = SourceUtil.TyreTemp(Physics.ReadSingle(O.PTyreCoreTemp + 12)),
-            Extra = new Dictionary<string, double>
-            {
-                ["steerInput"] = Math.Round(Physics.ReadSingle(O.PSteerAngle), 4),
-                ["tyresOut"] = Physics.ReadInt32(O.PTyresOut),
-            },
+            Extra = Extra().Values,
         };
+    }
+
+    private Channels Extra()
+    {
+        var p = Physics;
+        var c = new Channels().Add("steerInput", p.ReadSingle(O.PSteerAngle), 4, -2, 2).Add("tyresOut", p.ReadInt32(O.PTyresOut), 0, 0, 4)
+            .G(p.ReadSingle(O.PAccG), p.ReadSingle(O.PAccG + 8))
+            .Yaw(p.ReadSingle(O.PLocalAngularVelocity + 4))
+            .Abs(p.ReadSingle(O.PAbs))
+            .Tc(p.ReadSingle(O.PTc))
+            .Fuel(p.ReadSingle(O.PFuel))
+            .WheelSpeed(i => p.ReadSingle(O.PWheelSpeed + 4 * i))
+            .BrakeTemp(i => p.ReadSingle(O.PBrakeTemp + 4 * i))
+            .TyrePressure(i => p.ReadSingle(O.PPressure + 4 * i));
+        // 100 is a new tyre. ACC does not fill it.
+        return _game == KunosGame.Ac ? c.TyreWear(i => 100 - p.ReadSingle(O.PTyreWear + 4 * i)) : c;
     }
 
     /// <summary>Damp, wet or flooded track, or rain from light upwards, counts as wet. Out-of-range values: unknown.</summary>

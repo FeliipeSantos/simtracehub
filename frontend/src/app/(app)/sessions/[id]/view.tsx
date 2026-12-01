@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { LapConditions } from "@/components/lap-conditions";
-import { cx, ErrorState, Loading } from "@/components/ui";
+import { Breadcrumb, ButtonLink, cx, ErrorState, Loading } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { api, useApi } from "@/lib/api";
 import { clock, displayName, isoDateTime, lapKindLabel, lapTimePadded, sectorNote, sectorTime, sessionTypeLabel, simulatorName } from "@/lib/format";
@@ -27,6 +27,7 @@ export function SessionDetailView() {
   );
   const validLaps = timedLaps.filter((l) => l.isValid);
   const bestMs = validLaps.length ? Math.min(...validLaps.map((l) => l.lapTimeMs!)) : null;
+  const bestLap = validLaps.find((l) => l.lapTimeMs === bestMs);
 
   if (detail.loading && !detail.data) return <Loading />;
   if (detail.error) {
@@ -48,149 +49,95 @@ export function SessionDetailView() {
   const isRecordSession = a?.personalBestLapId != null && laps.some((l) => l.id === a.personalBestLapId);
   const cleanRatio = timedLaps.length ? validLaps.length / timedLaps.length : 0;
 
-  function showTelemetry(lapNumber: number) {
-    router.push(`/sessions/${s.id}/laps/${lapNumber}`);
-  }
-
   const leaderboardHref = `/leaderboards/car?tab=personal&game=${encodeURIComponent(s.simulator.code)}&track=${s.track.id}&car=${s.car.id}`;
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm leading-[1.6]">
-        <Link
-          href="/sessions"
-          className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[13.6px] text-[0.85rem] font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]"
-        >
-          ← Voltar para sessões
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="text-muted">Detalhes da sessão</span>
-      </div>
+      <Breadcrumb href="/sessions" label="Sessões" crumb="Detalhes da sessão" />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap gap-2">
+      <div className="mb-[22px] flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <Tag>{simulatorName(s.simulator)}</Tag>
-            <Tag>{s.sessionType ? (sessionTypeLabel[s.sessionType] ?? s.sessionType) : "sessão"}</Tag>
+            <Tag>{s.sessionType ? (sessionTypeLabel[s.sessionType] ?? s.sessionType) : "Sessão"}</Tag>
             {s.status === "active" && <Tag tone="accent">ao vivo</Tag>}
-            {isRecordSession && <Tag title="Esta sessão tem seu melhor tempo nesta pista com este carro">Melhor recorde geral</Tag>}
+            {isRecordSession && (
+              <Tag tone="best" title="Esta sessão tem seu melhor tempo nesta pista com este carro">
+                Melhor recorde geral
+              </Tag>
+            )}
           </div>
-          <h1 className="mt-1 mb-1 text-[2rem] leading-[1.2] font-medium text-white">{displayName(s.track)}</h1>
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-[1.6]">
-            <span className="font-medium text-white">{displayName(s.car)}</span>
-            <span className="text-muted">•</span>
-            <span className="text-muted">{simulatorName(s.simulator)}</span>
-            <span className="text-muted">•</span>
-            <span className="tabular font-mono text-muted">{isoDateTime(s.startedAt, timeZone)}</span>
+          <h1 className="fx-title">{displayName(s.track)}</h1>
+          <p className="text-sm text-muted">
+            <span className="font-semibold text-text">{displayName(s.car)}</span> · <span className="tabular font-mono text-[13px]">{isoDateTime(s.startedAt, timeZone)}</span>
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
-        {timedLaps.length > 1 && (
-          <Link
-            href={`/sessions/${s.id}/corners`}
-            className="inline-flex min-h-11 items-center rounded-[10px] bg-text px-5 text-base font-medium text-[#111] transition-colors hover:bg-white"
-          >
-            Análise por curva
-          </Link>
-        )}
-        <Link
-          href={leaderboardHref}
-          className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-5 text-base font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]"
-        >
-          Classificações
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {timedLaps.length > 1 && <ButtonLink href={`/sessions/${s.id}/corners`}>Análise por curva</ButtonLink>}
+          <ButtonLink href={leaderboardHref} variant={timedLaps.length > 1 ? "outline" : "primary"}>
+            Classificações
+          </ButtonLink>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <InfoCard title="Duração da sessão" icon={<ClockIcon />} hint="Tempo total ativo na pista">
-          <span className="text-white">{clock(s.activeTimeMs)}</span>
-        </InfoCard>
-        <InfoCard title="Voltas limpas" icon={<CheckIcon />} iconClass="text-faint">
-          <span className="text-success">{validLaps.length}</span>
-          <span className="ml-2 font-sans text-sm font-normal text-muted">
-            / {timedLaps.length} ({(cleanRatio * 100).toFixed(1)}%)
-          </span>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded bg-white/[0.08]" aria-hidden>
-            <div className="h-full rounded bg-text" style={{ width: `${cleanRatio * 100}%` }} />
-          </div>
-        </InfoCard>
-        <InfoCard title="Melhor volta limpa" icon={<AwardIcon />} hint="Volta limpa concluída mais rápida">
-          <span className="text-[var(--best)]">{lapTimePadded(bestMs)}</span>
-        </InfoCard>
-        <InfoCard title="Volta ideal" icon={<StarIcon />} iconClass="text-muted" hint="Soma dos melhores setores limpos">
-          <span className="text-muted">{lapTimePadded(a?.optimalLapMs)}</span>
-        </InfoCard>
-      </div>
+      <section className="flex flex-wrap gap-3" aria-label="Resumo da sessão">
+        <BestLap lap={bestLap} sectorCount={sectorCount} bestSectors={bestSectors} note={sectorNote(s.simulator.code)} href={bestLap ? `/sessions/${s.id}/laps/${bestLap.lapNumber}` : undefined} />
+        <div className="fx-card flex flex-[1_1_320px] flex-col divide-y divide-border px-[22px]">
+          <Fact title="Duração da sessão" hint="Tempo total ativo na pista" value={clock(s.activeTimeMs)} />
+          <Fact
+            title="Voltas limpas"
+            hint={`${validLaps.length} de ${timedLaps.length} ${timedLaps.length === 1 ? "volta" : "voltas"} · ${(cleanRatio * 100).toFixed(1)}%`}
+            value={
+              <span className="text-brand">
+                {validLaps.length}
+                <span className="text-sm text-faint"> / {timedLaps.length}</span>
+              </span>
+            }
+            bar={cleanRatio}
+          />
+          <Fact title="Volta ideal" hint="Soma dos melhores setores limpos" value={lapTimePadded(a?.optimalLapMs)} />
+        </div>
+      </section>
 
       {a && <PaceCards analytics={a} />}
 
-      <section className="mt-6 rounded-[20px] border border-border bg-surface p-5 xl:p-7">
-        <div className="mb-[18px] flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl leading-tight font-medium text-white">Voltas e setores da sessão</h2>
-            <p className="mt-1 text-sm leading-[1.3] text-muted">
-              Voltas não limpas destacadas em vermelho • Melhores setores limpos destacados em roxo
-            </p>
-            {sectorCount > 0 && sectorNote(s.simulator.code) && (
-              <p className="mt-1 text-sm leading-[1.3] text-muted">{sectorNote(s.simulator.code)}</p>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center rounded-md border border-border-strong px-2 py-0.5 text-xs leading-3 text-muted">
-              {timedLaps.length} {timedLaps.length === 1 ? "volta no total" : "voltas no total"}
-            </span>
-          </div>
+      <section className="mt-6 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-text">Todas as voltas</h2>
+          <Tag>
+            <span className="tabular font-mono text-text">{timedLaps.length}</span> {timedLaps.length === 1 ? "volta no total" : "voltas no total"}
+          </Tag>
         </div>
+        {sectorCount > 0 && sectorNote(s.simulator.code) && <p className="text-xs text-faint">{sectorNote(s.simulator.code)}</p>}
 
         {timedLaps.length === 0 ? (
-          <div className="rounded-2xl border border-border px-6 py-10 text-center text-sm text-muted">
+          <div className="rounded-2xl border border-dashed border-border-strong px-6 py-14 text-center text-sm text-muted">
             <p>Nenhuma volta cronometrada nesta sessão.</p>
             {s.status !== "active" && <DeleteEmptySession id={s.id} onDeleted={() => router.replace("/sessions")} />}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-[20px] border border-border bg-surface">
-            <table className="fx-table w-full whitespace-nowrap text-left">
-              <thead>
-                <tr>
-                  <th>Volta</th>
-                  <th>Tempo de volta</th>
-                  <th>Diferença</th>
-                  <th>Status</th>
-                  <th>Ambiente</th>
-                  {Array.from({ length: sectorCount }, (_, i) => (
-                    <th key={i} className="text-center">
-                      S{i + 1}
-                    </th>
-                  ))}
-                  <th className="w-20" aria-label="Ações" />
-                </tr>
-              </thead>
-              <tbody>
-                {timedLaps.map((l) => (
-                  <LapRow
-                    key={l.id}
-                    lap={l}
-                    bestMs={bestMs}
-                    bestSectors={bestSectors}
-                    sectorCount={sectorCount}
-                    isRecord={l.id === a?.personalBestLapId}
-                    session={s}
-                    onTelemetry={() => showTelemetry(l.lapNumber)}
-                    onDeleted={() => {
-                      // The session goes with its last lap.
-                      if (timedLaps.length === 1) {
-                        router.replace("/sessions");
-                        return;
-                      }
-                      detail.reload();
-                      analytics.reload();
-                    }}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="flex flex-col gap-2.5">
+            {timedLaps.map((l) => (
+              <LapRow
+                key={l.id}
+                lap={l}
+                bestMs={bestMs}
+                bestSectors={bestSectors}
+                sectorCount={sectorCount}
+                isRecord={l.id === a?.personalBestLapId}
+                session={s}
+                onDeleted={() => {
+                  // The session goes with its last lap.
+                  if (timedLaps.length === 1) {
+                    router.replace("/sessions");
+                    return;
+                  }
+                  detail.reload();
+                  analytics.reload();
+                }}
+              />
+            ))}
+          </ul>
         )}
         {analytics.error && <p className="mt-3 text-xs text-danger">Indicadores indisponíveis: {analytics.error.message}</p>}
       </section>
@@ -206,11 +153,11 @@ function PaceCards({ analytics: a }: { analytics: SessionAnalytics }) {
   if (a.consistencyStdDevMs === null || a.paceAverageMs === null) return null;
   const trend = a.paceTrendMsPerLap;
   return (
-    <section aria-labelledby="pace-title" className="mt-4">
+    <section aria-labelledby="pace-title" className="mt-3">
       <h2 id="pace-title" className="sr-only">
         Ritmo e consistência
       </h2>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <InfoCard
           title="Ritmo médio"
           icon={<ClockIcon />}
@@ -285,6 +232,74 @@ function DeleteEmptySession({ id, onDeleted }: { id: string; onDeleted: () => vo
   );
 }
 
+/** The best clean lap, with each sector in proportion to its time. */
+function BestLap({ lap, sectorCount, bestSectors, note, href }: { lap: Lap | undefined; sectorCount: number; bestSectors: (number | null)[]; note: string | null; href?: string }) {
+  const card = "fx-card relative flex flex-[999_1_620px] flex-col justify-center gap-[18px] p-6";
+  if (!lap) {
+    return (
+      <div className={card}>
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted">Melhor volta limpa</span>
+          <span className="tabular font-mono text-[clamp(2.25rem,7vw,3.5rem)] leading-none font-bold text-faint">—</span>
+          <span className="mt-2 text-[13px] text-faint">Nenhuma volta limpa nesta sessão.</span>
+        </div>
+      </div>
+    );
+  }
+  const sectors = lap.sectorTimesMs.slice(0, sectorCount);
+  const total = sectors.reduce((x, v) => x + v, 0);
+  return (
+    <div className={cx(card, "border-[rgba(196,107,255,0.3)] bg-[linear-gradient(160deg,rgba(196,107,255,0.10),var(--surface)_55%)]")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-[13px] text-muted">
+            Melhor volta limpa · Volta #{lap.lapNumber}
+          </span>
+          <Link href={href!} className="tabular font-mono text-[clamp(2.25rem,7vw,3.5rem)] leading-none font-bold tracking-[-1px] text-[var(--best)] after:absolute after:inset-0" aria-label={`Abrir a volta ${lap.lapNumber}, ${lapTimePadded(lap.lapTimeMs)}`}>
+            {lapTimePadded(lap.lapTimeMs)}
+          </Link>
+        </div>
+        <span className="fx-pill bg-success/10 text-success">Limpa</span>
+      </div>
+      {total > 0 && (
+        <div className="flex gap-1" title={note ?? undefined}>
+          {sectors.map((v, i) => (
+            <div key={i} className="flex min-w-0 flex-col gap-2" style={{ flex: `${v} 1 0` }}>
+              <span className={cx("h-2.5 rounded-[2px]", i % 2 ? "bg-[#a64dff]" : "bg-[var(--best)]", i === 0 && "rounded-l-[5px]", i === sectors.length - 1 && "rounded-r-[5px]")} aria-hidden />
+              <span className="flex min-w-0 flex-col gap-0.5 overflow-hidden rounded-lg bg-[rgba(237,237,237,0.03)] px-2 py-2 sm:px-3">
+                <span className="text-[11px] text-faint">S{i + 1}</span>
+                <span className={cx("tabular font-mono text-[13px] font-bold sm:text-[15px]", v === bestSectors[i] ? "text-[var(--best)]" : "text-text")}>{sectorTime(v)}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <span className="relative z-10 w-fit">
+        <LapConditions lap={lap} />
+      </span>
+    </div>
+  );
+}
+
+function Fact({ title, hint, value, bar }: { title: string; hint: string; value: ReactNode; bar?: number }) {
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-2.5 py-[18px]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-[13px] text-muted">{title}</span>
+          <span className="text-xs text-faint">{hint}</span>
+        </div>
+        <span className="tabular font-mono text-2xl font-bold text-text">{value}</span>
+      </div>
+      {bar !== undefined && (
+        <span className="block h-1.5 overflow-hidden rounded-[3px] bg-surface-2" aria-hidden>
+          <span className="block h-full bg-brand" style={{ width: `${bar * 100}%` }} />
+        </span>
+      )}
+    </div>
+  );
+}
+
 function LapRow({
   lap: l,
   bestMs,
@@ -292,7 +307,6 @@ function LapRow({
   sectorCount,
   isRecord,
   session,
-  onTelemetry,
   onDeleted,
 }: {
   lap: Lap;
@@ -301,98 +315,79 @@ function LapRow({
   sectorCount: number;
   isRecord: boolean;
   session: SessionSummary;
-  onTelemetry: () => void;
   onDeleted: () => void;
 }) {
   const isBest = l.isValid && l.lapTimeMs === bestMs;
   const diff = l.isValid && bestMs ? l.lapTimeMs! - bestMs : null;
+  const kind = l.kind ? lapKindLabel[l.kind] : undefined;
 
   return (
-    <tr
-      onClick={onTelemetry}
+    <li
       className={cx(
-        "group cursor-pointer transition-colors",
-        !l.isValid && "bg-[rgba(237,237,237,0.03)]",
+        "fx-card group relative flex flex-wrap items-center gap-x-[18px] gap-y-2.5 px-[18px] py-3.5 transition-colors",
+        l.isValid ? "hover:border-border-strong" : "border-danger/25 hover:border-danger/50",
       )}
     >
-      <td>
-        <span className={cx("tabular font-mono font-semibold", l.isValid ? "text-white" : "text-danger")}>#{l.lapNumber}</span>
-      </td>
-      <td>
-        <span className="flex flex-wrap items-center gap-3">
-          <span
-            className={cx(
-              "tabular font-mono font-semibold",
-              !l.isValid ? "text-danger" : isBest ? "text-[var(--best)]" : "text-text",
-            )}
-          >
-            {lapTimePadded(l.lapTimeMs)}
-          </span>
-          {isRecord && (
-            <span
-              className="inline-flex items-center rounded-md border border-border-strong px-2 py-0.5 text-xs leading-3 text-muted font-mono"
-              title="Seu melhor tempo em todas as sessões nesta pista com este carro"
-            >
-              Melhor geral
-            </span>
-          )}
-          {l.kind && lapKindLabel[l.kind] && (
-            <span
-              className="inline-flex items-center rounded-md border border-border-strong px-2 py-0.5 text-xs leading-3 text-muted"
-              title={`${lapKindLabel[l.kind].hint} Não entra na consistência.`}
-            >
-              {lapKindLabel[l.kind].label}
-            </span>
-          )}
-        </span>
-      </td>
-      <td>
+      <span className={cx("tabular w-9 font-mono font-bold", l.isValid ? "text-text" : "text-danger")}>#{l.lapNumber}</span>
+      {/* The whole row opens the lap; the menu and the hints stay above this link. */}
+      <Link
+        href={`/sessions/${session.id}/laps/${l.lapNumber}`}
+        className={cx("tabular w-[110px] font-mono text-[17px] font-bold after:absolute after:inset-0 after:rounded-2xl", !l.isValid ? "text-danger" : isBest ? "text-[var(--best)]" : "text-text")}
+        aria-label={`Abrir a volta ${l.lapNumber}, ${lapTimePadded(l.lapTimeMs)}`}
+      >
+        {lapTimePadded(l.lapTimeMs)}
+      </Link>
+      <span className={cx("fx-pill w-[68px]", l.isValid ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>{l.isValid ? "Limpa" : "Inválida"}</span>
+      <span className="w-[84px]">
         {diff === null ? (
-          <span className="font-mono text-[0.805rem] text-muted">-</span>
+          <span className="font-mono text-[13px] text-faint">—</span>
         ) : (
           <>
-            <p className="tabular font-mono text-white">+{(diff / 1000).toFixed(3)} s</p>
-            <p className="tabular font-mono text-[0.805rem] text-muted">{((l.lapTimeMs! / bestMs!) * 100).toFixed(3)}%</p>
+            <span className={cx("tabular block font-mono text-[13px]", diff === 0 ? "text-brand" : "text-text")}>+{(diff / 1000).toFixed(3)} s</span>
+            <span className="tabular block font-mono text-[11px] text-faint">{((l.lapTimeMs! / bestMs!) * 100).toFixed(3)}%</span>
           </>
         )}
-      </td>
-      <td>
-        {l.isValid ? (
-          <span className="inline-flex rounded-md border border-success/35 bg-success/15 px-[9.6px] py-1 text-xs leading-3 font-semibold text-success">Clean</span>
-        ) : (
-          <span className="inline-flex rounded-md border border-danger/40 bg-danger/15 px-[9.6px] py-1 text-xs leading-3 font-semibold text-danger">Invalid</span>
-        )}
-      </td>
-      <td>
-        <LapConditions lap={l} />
-      </td>
-      {Array.from({ length: sectorCount }, (_, i) => {
-        const v = l.sectorTimesMs[i];
-        const best = l.isValid && v !== undefined && v === bestSectors[i];
-        return (
-          <td key={i} className="text-center">
+      </span>
+      <span className="flex min-w-[min(300px,100%)] flex-1 flex-wrap gap-1.5">
+        {Array.from({ length: sectorCount }, (_, i) => {
+          const v = l.sectorTimesMs[i];
+          const best = l.isValid && v !== undefined && v === bestSectors[i];
+          return (
             <span
+              key={i}
               className={cx(
-                "tabular font-mono",
-                !l.isValid ? "text-[0.805rem] text-danger" : best ? "font-medium text-[#a970ff]" : "font-medium text-text",
+                "flex min-w-[84px] flex-1 flex-col gap-0.5 rounded-lg px-3 py-2",
+                !l.isValid ? "bg-danger/[0.08]" : best ? "bg-[rgba(196,107,255,0.10)]" : "bg-[rgba(237,237,237,0.03)]",
               )}
             >
-              {v !== undefined ? sectorTime(v) : "—"}
+              <span className="text-[10px] leading-[1.4] text-faint">S{i + 1}</span>
+              <span className={cx("tabular font-mono text-[13px] leading-[1.4]", !l.isValid ? "text-danger" : best ? "text-[var(--best)]" : "text-text")}>{v !== undefined ? sectorTime(v) : "—"}</span>
             </span>
-          </td>
-        );
-      })}
-      <td className="" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-end gap-1 text-faint">
-          <LapMenu lap={l} session={session} onDeleted={onDeleted} />
-          <button aria-label={`Ver detalhes da volta ${l.lapNumber}`} onClick={onTelemetry} className="hover:text-text">
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
-        </div>
-      </td>
-    </tr>
+          );
+        })}
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5 xl:min-w-[290px] xl:justify-end">
+        {isRecord && (
+          <span className="fx-pill relative z-10 bg-[rgba(196,107,255,0.08)] text-[var(--best)]" title="Seu melhor tempo em todas as sessões nesta pista com este carro">
+            Melhor geral
+          </span>
+        )}
+        {kind && (
+          <span className="fx-pill relative z-10 bg-[rgba(237,237,237,0.06)] text-muted" title={`${kind.hint} Não entra na consistência.`}>
+            {kind.label}
+          </span>
+        )}
+        <span className="relative z-10">
+          <LapConditions lap={l} />
+        </span>
+      </span>
+      <span className="relative flex items-center gap-1 text-faint">
+        <LapMenu lap={l} session={session} onDeleted={onDeleted} />
+      </span>
+      <span className="text-faint transition-colors group-hover:text-text" aria-hidden>
+        ›
+      </span>
+    </li>
   );
 }
 
@@ -530,7 +525,7 @@ function ConfirmDelete({ lap, onClose, onDeleted }: { lap: Lap; onClose: () => v
       aria-modal="true"
       aria-labelledby={`del-${lap.id}`}
     >
-      <div className="w-full max-w-md rounded-[20px] border border-border bg-surface p-6 shadow-2xl">
+      <div className="fx-card w-full max-w-md p-6 shadow-2xl">
         <h3 id={`del-${lap.id}`} className="text-lg font-bold text-text">
           Remover a volta #{lap.lapNumber} ({lapTimePadded(lap.lapTimeMs)})?
         </h3>
@@ -560,9 +555,15 @@ function ConfirmDelete({ lap, onClose, onDeleted }: { lap: Lap; onClose: () => v
   );
 }
 
-function Tag({ children, tone, title }: { children: ReactNode; tone?: "accent"; title?: string }) {
+function Tag({ children, tone, title }: { children: ReactNode; tone?: "accent" | "best"; title?: string }) {
   return (
-    <span title={title} className={cx("inline-flex items-center rounded-md border border-border-strong px-2 py-0.5 text-xs leading-3 text-muted", tone === "accent" && "!text-text")}>
+    <span
+      title={title}
+      className={cx(
+        "inline-flex items-center gap-1 rounded-md border px-2 py-[3px] text-xs leading-[1.4]",
+        tone === "best" ? "border-[rgba(196,107,255,0.4)] bg-[rgba(196,107,255,0.08)] text-[var(--best)]" : tone === "accent" ? "border-brand/40 bg-brand/10 text-brand" : "border-border-strong text-muted",
+      )}
+    >
       {children}
     </span>
   );
@@ -582,13 +583,13 @@ function InfoCard({
   children: ReactNode;
 }) {
   return (
-    <div className="h-full rounded-[20px] border border-border bg-surface p-4">
+    <div className="fx-card h-full p-[18px]">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.78rem] leading-[1.6] font-semibold text-faint">{title}</p>
+        <p className="text-xs font-medium text-faint">{title}</p>
         <span className={cx("mt-0.5", iconClass)}>{icon}</span>
       </div>
-      <div className="tabular mt-[11px] font-mono text-[1.55rem] leading-[1.1] font-semibold [&>span]:leading-[1.1]">{children}</div>
-      {hint && <p className="mt-1 text-sm leading-[1.6] text-muted">{hint}</p>}
+      <div className="tabular mt-2 font-mono text-2xl leading-[1.2] font-bold">{children}</div>
+      {hint && <p className="mt-1 text-[13px] leading-[1.5] text-muted">{hint}</p>}
     </div>
   );
 }
@@ -600,23 +601,6 @@ function ClockIcon() {
     <svg {...iconProps}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="m5 12 5 5L20 7" />
-    </svg>
-  );
-}
-
-function AwardIcon() {
-  return (
-    <svg {...iconProps}>
-      <circle cx="12" cy="8" r="5" />
-      <path d="m9 12.5-1.5 8.5 4.5-2.5 4.5 2.5-1.5-8.5" />
     </svg>
   );
 }
@@ -634,14 +618,6 @@ function TrendIcon() {
   return (
     <svg {...iconProps}>
       <path d="m3 16 6-6 4 4 8-8M15 6h6v6" />
-    </svg>
-  );
-}
-
-function StarIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" />
     </svg>
   );
 }

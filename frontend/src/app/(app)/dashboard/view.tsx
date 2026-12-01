@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DownloadAgentButton } from "@/components/agent-setup";
-import { SessionTable } from "@/components/session-table";
+import { GameTag, SessionTable } from "@/components/session-table";
 import { TrackOutline } from "@/components/track-outline";
 import { cx, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { date, duration, lapTime, prettyName } from "@/lib/format";
+import { date, displayName, duration, lapTime, prettyName, shortDateTime } from "@/lib/format";
 import type { Dashboard } from "@/types/api";
 
 type Day = Dashboard["activity"][number];
@@ -26,9 +26,9 @@ const EMPTY: Dashboard = {
 const ratio = (valid: number, total: number) => (total > 0 ? valid / total : 0);
 const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
 
-const CARD = "rounded-2xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
+const CARD = "fx-card";
 const LABEL = "text-xs font-medium text-faint";
-const TITLE = "text-xl leading-tight font-bold tracking-[-0.3px] text-text";
+const TITLE = "fx-h2";
 const FIGURE = "tabular font-mono text-[32px] leading-[1.15] font-bold";
 
 /** Dashboard: indicators are always shown — zeroed when there is no data yet, filled as sessions arrive. */
@@ -38,10 +38,9 @@ export function DashboardView() {
   const pending = loading && !data;
 
   return (
-    <div className="dashboard-bg -mx-4 -mt-6 -mb-16 min-h-screen px-4 pt-8 pb-16 sm:-mx-6 sm:px-6">
-      <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
         <header>
-          <h1 className="text-[34px] leading-[1.4] font-bold tracking-[-0.6px] text-text">Painel</h1>
+          <h1 className="fx-title">Painel</h1>
           <p className="text-[15px] text-muted">Visão geral da sua atividade e dos seus melhores tempos.</p>
         </header>
         {error && <ErrorState error={error} onRetry={reload} />}
@@ -50,7 +49,6 @@ export function DashboardView() {
         <ActivityCard activity={d.activity} pending={pending} />
         <RecentSessions data={d} pending={pending} />
         {d.personalBests.length > 0 && <PersonalBests data={d} />}
-      </div>
     </div>
   );
 }
@@ -66,8 +64,7 @@ function TodayCards({ data, pending }: { data: Dashboard; pending: boolean }) {
     : s.currentDays > 0
       ? { text: "Pilote hoje para estender ›", tone: "text-warning" }
       : { text: "Pilote hoje para começar ›", tone: "text-muted" };
-  // The API lists the records from the newest to the oldest.
-  const best = data.personalBests[0];
+  const last = data.recentSessions[0];
   const card = cx(CARD, "flex min-w-0 flex-col gap-2 p-[18px]");
 
   return (
@@ -113,30 +110,37 @@ function TodayCards({ data, pending }: { data: Dashboard; pending: boolean }) {
         <span className={cx("text-[13px] font-medium", streakMessage.tone)}>{streakMessage.text}</span>
       </div>
 
-      <BestCard best={best} several={data.personalBests.length > 1} pending={pending} />
+      <LastSessionCard session={last} pending={pending} />
     </section>
   );
 }
 
-function BestCard({ best, several, pending }: { best: Dashboard["personalBests"][number] | undefined; several: boolean; pending: boolean }) {
-  const body = (
-    <>
-      <span className="flex justify-between gap-2">
-        <span className={LABEL}>Melhor volta</span>
-        {several && <span className={LABEL}>recorde mais recente</span>}
+function LastSessionCard({ session: s, pending }: { session: Dashboard["recentSessions"][number] | undefined; pending: boolean }) {
+  const { timeZone } = useUnits();
+  const card = cx(CARD, "flex min-w-0 flex-col gap-2 p-[18px]");
+  if (!s) {
+    return (
+      <div className={card}>
+        <span className={LABEL}>Última sessão</span>
+        {pending ? <Skeleton className="h-10 w-36" /> : <span className={cx(FIGURE, "text-faint")}>—</span>}
+        <span className="text-[13px] text-muted">Nenhuma sessão gravada ainda</span>
+      </div>
+    );
+  }
+  return (
+    <Link href={`/sessions/${s.id}`} className={cx(card, "transition-colors hover:border-border-strong")}>
+      <span className="flex items-center justify-between gap-2">
+        <span className={LABEL}>Última sessão</span>
+        <GameTag code={s.simulator.code} />
       </span>
-      {pending ? <Skeleton className="h-10 w-36" /> : <span className={cx(FIGURE, best ? "text-[var(--best)]" : "text-faint")}>{best ? lapTime(best.lapTimeMs) : "—"}</span>}
-      <span className="truncate text-[13px] text-muted">{best ? `${prettyName(best.trackName)} · ${prettyName(best.carName)}` : "Nenhuma volta limpa ainda"}</span>
-    </>
-  );
-  const style =
-    "flex min-w-0 flex-col gap-2 rounded-2xl border border-[rgba(196,107,255,0.35)] bg-[linear-gradient(180deg,rgba(196,107,255,0.08),var(--surface)_70%)] p-[18px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]";
-  return best ? (
-    <Link href={`/sessions/${best.sessionId}`} className={cx(style, "transition-colors hover:border-[rgba(196,107,255,0.6)]")}>
-      {body}
+      <span className="truncate text-lg leading-[1.25] font-bold text-text" title={displayName(s.track)}>
+        {displayName(s.track)}
+      </span>
+      <span className="text-[13px] text-muted">
+        <span className="tabular font-mono">{shortDateTime(s.startedAt, timeZone)}</span> · {s.lapCount} {s.lapCount === 1 ? "volta" : "voltas"}
+      </span>
+      <span className="text-[13px] font-semibold text-brand">Ver sessão ›</span>
     </Link>
-  ) : (
-    <div className={style}>{body}</div>
   );
 }
 
@@ -297,7 +301,7 @@ function RecentSessions({ data, pending }: { data: Dashboard; pending: boolean }
       {pending ? (
         <Skeleton className="h-40 rounded-2xl" />
       ) : data.recentSessions.length > 0 ? (
-        <SessionTable sessions={data.recentSessions} tags />
+        <SessionTable sessions={data.recentSessions} />
       ) : (
         <div className={cx(CARD, "px-6 py-12")}>
           <div className="flex flex-col items-center text-center">

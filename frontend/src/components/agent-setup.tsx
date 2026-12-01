@@ -8,10 +8,10 @@ export function DownloadAgentButton({ className, variant = "primary" }: { classN
     <a
       href="/downloads/agent"
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-colors",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-[18px] py-2 text-sm font-semibold transition-colors",
         variant === "primary"
-          ? "bg-accent font-semibold text-black hover:bg-accent-strong"
-          : "border border-border bg-surface-2 text-text hover:border-border-strong",
+          ? "bg-accent text-[#161617] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] hover:bg-accent-strong"
+          : "border border-border-strong bg-[rgba(237,237,237,0.03)] text-text hover:bg-[rgba(237,237,237,0.07)]",
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function AgentSetupSteps({ className }: { className?: string }) {
     <ol className={cx("space-y-3 text-left text-sm", className)}>
       {STEPS.map((step, i) => (
         <li key={i} className="flex gap-3">
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-xs text-accent">{i + 1}</span>
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/10 font-mono text-xs text-brand">{i + 1}</span>
           <span className="pt-0.5 text-muted">{step}</span>
         </li>
       ))}

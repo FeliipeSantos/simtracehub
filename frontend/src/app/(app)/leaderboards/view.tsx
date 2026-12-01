@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ButtonLink, cx, ErrorState, Skeleton } from "@/components/ui";
+import { ButtonLink, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { displayName, isoDateTime, lapTimePadded } from "@/lib/format";
+import { displayName, isoDateTime } from "@/lib/format";
 import type { LeaderboardMode, LeaderboardTracks, Paged, SessionSummary } from "@/types/api";
-import { Chevron, Diff, DriverName, EmptyCard, GAMES, LeaderboardHeader, parseMode, PERSONAL_GREEN, qs, trackTime } from "./shared";
+import { BestTime, Chevron, Diff, DriverName, EmptyCard, GAMES, LeaderboardHeader, parseMode, qs, trackTime } from "./shared";
 
 /** First level: best lap per track of a game, personal or overall. */
 export function LeaderboardsView() {
@@ -36,27 +36,32 @@ export function LeaderboardsView() {
         hrefFor={(m) => href(m)}
       />
 
-      <div className="mb-6 flex flex-wrap gap-1 rounded-xl border border-border bg-[rgba(33,33,34,0.7)] p-1.5" role="tablist" aria-label="Jogo">
-        {GAMES.map((g) => (
-          <Link
-            key={g.code}
-            href={href(mode, g.code)}
-            role="tab"
-            aria-selected={g.code === game}
-            className={cx(
-              "inline-flex h-[41px] items-center rounded-lg border px-[18px] text-[0.9rem] transition-colors",
-              g.code === game
-                ? "border-[rgba(237,237,237,0.16)] bg-[rgba(237,237,237,0.06)] font-semibold text-white"
-                : "border-transparent font-medium text-[#8c85aa] hover:text-text",
-            )}
-          >
-            {g.label}
-          </Link>
-        ))}
+      <div className="mb-[22px] flex flex-wrap items-center justify-between gap-3">
+        <div className="fx-seg" role="tablist" aria-label="Jogo">
+          {GAMES.map((g) => (
+            <Link key={g.code} href={href(mode, g.code)} role="tab" aria-selected={g.code === game} data-on={g.code === game} className="fx-tab">
+              {g.label}
+            </Link>
+          ))}
+        </div>
+        <div className="relative w-[280px] max-w-full">
+          <svg width="16" height="16" viewBox="0 0 16 16" className="absolute top-3.5 left-3 text-faint" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="M10.5 10.5 14 14" />
+          </svg>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar pistas"
+            aria-label="Buscar pistas"
+            className="h-11 w-full rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] pr-3 pl-9 text-sm text-text outline-none placeholder:text-faint focus:border-brand"
+          />
+        </div>
       </div>
 
       {data.error && <ErrorState error={data.error} onRetry={data.reload} />}
-      {(!game || (data.loading && !data.data)) && <Skeleton className="h-64 rounded-[20px]" />}
+      {(!game || (data.loading && !data.data)) && <Skeleton className="h-64 rounded-2xl" />}
 
       {data.data && data.data.items.length === 0 && (
         <EmptyCard
@@ -76,14 +81,7 @@ export function LeaderboardsView() {
 
       {data.data && data.data.items.length > 0 && (
         <>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar pistas"
-            aria-label="Buscar pistas"
-            className="mb-4 h-[31px] w-full max-w-[320px] rounded border border-border bg-surface-2 px-2 py-1 text-sm text-white outline-none placeholder:text-faint focus:border-border-strong"
-          />
-          <div className="overflow-x-auto rounded-[20px] border border-border bg-surface">
+          <div className="overflow-x-auto fx-card">
             <table className="fx-table w-full whitespace-nowrap text-left">
               <thead>
                 <tr>
@@ -104,25 +102,15 @@ export function LeaderboardsView() {
                     onClick={() => router.push(`/leaderboards/track?${qs({ tab: mode, game, track: r.track.id })}`)}
                   >
                     <td className="max-w-[340px]">
-                      <div className="truncate text-base font-semibold text-white">{displayName(r.track)}</div>
+                      <div className="truncate text-[15px] font-semibold text-text">{displayName(r.track)}</div>
                       {mode === "personal" && r.trackTimeMs !== null && (
-                        <div className="mt-1 flex items-center text-[0.805rem] text-muted">
-                          <svg viewBox="0 0 24 24" className="mr-1 h-[13px] w-[13px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                            <circle cx="12" cy="12" r="10" />
-                            <polyline points="12 6 12 12 16 14" />
-                          </svg>
-                          Tempo de pista:&nbsp;<strong className="tabular font-mono font-semibold text-white">{trackTime(r.trackTimeMs)}</strong>
+                        <div className="mt-0.5 text-xs text-faint">
+                          Tempo de pista <span className="tabular font-mono text-text">{trackTime(r.trackTimeMs)}</span>
                         </div>
                       )}
                     </td>
                     <td>
-                      <span
-                        className="tabular font-mono font-semibold"
-                        style={{ color: mode === "personal" ? PERSONAL_GREEN : "var(--best)" }}
-                        title={mode === "personal" ? "Recorde pessoal" : "Melhor recorde geral"}
-                      >
-                        {lapTimePadded(r.bestLapMs)}
-                      </span>
+                      <BestTime ms={r.bestLapMs} title={mode === "personal" ? "Recorde pessoal" : "Melhor recorde geral"} />
                     </td>
                     {mode === "personal" && (
                       <td>

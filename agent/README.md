@@ -75,7 +75,7 @@ docker run --rm --network simtracehub_default -e AGENT_E2E_API=http://api:8080/ 
 docker run --rm -v "$PWD:/src" -w /work mcr.microsoft.com/dotnet/sdk:10.0 sh -c \
   'cp -r /src/. /work && dotnet publish src/SimTraceHub.Agent -c Release -o /out && mkdir -p /src/dist && cp /out/SimTraceHubAgent.exe /src/dist/'
 docker run --rm -v "$PWD:/src" -w /src/installer debian:stable-slim sh -c \
-  'apt-get update -qq && apt-get install -y -qq nsis zip && makensis -DVERSION=0.5.0 -DSRC=../dist SimTraceHubAgent.nsi && cd ../dist && mkdir -p ../release && rm -f ../release/*.zip && zip ../release/SimTraceHubAgentSetup-0.5.0.zip SimTraceHubAgentSetup-0.5.0.exe'
+  'apt-get update -qq && apt-get install -y -qq nsis zip && makensis -DVERSION=0.6.0 -DSRC=../dist SimTraceHubAgent.nsi && cd ../dist && mkdir -p ../release && rm -f ../release/*.zip && zip ../release/SimTraceHubAgentSetup-0.6.0.zip SimTraceHubAgentSetup-0.6.0.exe'
 ```
 
 O `.zip` fica em `agent/release/` e vai para o git: é dele que o site serve o download, então um `git pull` no servidor já traz a versão nova. Faça commit só de versões prontas para publicar (cada uma fica no histórico do repositório).
@@ -103,6 +103,23 @@ tests/SimTraceHub.Agent.Tests/
 tools/                        DevSim e gerador de ícone
 installer/                    script NSIS
 ```
+
+## Canais por jogo
+
+Além dos básicos (velocidade, pedais, marcha, RPM, volante, posição e temperatura dos pneus):
+
+| Canal | AMS2 | AC | ACC | iRacing | RaceRoom | F1 25 / 26 | GT7 |
+|---|---|---|---|---|---|---|---|
+| Força G lateral e longitudinal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Giro do carro (yaw) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| ABS / controle de tração atuando | ABS | ✓ | ✓ | ABS | ✓ | | TC |
+| Rotação das rodas | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ |
+| Temperatura dos freios | ✓ | ✓ | ✓ | | ✓ | ✓ | |
+| Pressão dos pneus | ✓ | ✓ | ✓ | | ✓ | ✓ | |
+| Desgaste dos pneus | ✓ | ✓ | | | | ✓ | |
+| Combustível | ✓ | ✓ | ✓ | ✓ | ✓ | kg | ✓ |
+
+Um valor que o jogo não preenche não é enviado. Esses canais seguem os layouts publicados e ainda não foram conferidos com os jogos.
 
 ## Limitações conhecidas
 

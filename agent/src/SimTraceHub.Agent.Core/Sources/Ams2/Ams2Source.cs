@@ -80,7 +80,18 @@ public sealed class Ams2Source(Func<string, IMemoryRegion?>? opener = null, Func
             TyreTempRl = SourceUtil.TyreTemp(m.ReadSingle(O.TyreTemp + 8)),
             TyreTempRr = SourceUtil.TyreTemp(m.ReadSingle(O.TyreTemp + 12)),
             // Steering is normalised (-1..1); the game does not publish the wheel lock in degrees.
-            Extra = new Dictionary<string, double> { ["steerInput"] = Math.Round(m.ReadSingle(O.UnfilteredSteering), 4) },
+            Extra = new Channels().Add("steerInput", m.ReadSingle(O.UnfilteredSteering), 4, -2, 2)
+                // Local axes: X to the side, Z to the back (m/s²).
+                .G(m.ReadSingle(O.LocalAcceleration) / Channels.Gravity, -m.ReadSingle(O.LocalAcceleration + 8) / Channels.Gravity)
+                .Yaw(m.ReadSingle(O.AngularVelocity + 4))
+                .Abs(m.ReadByte(O.AntiLockActive) != 0 ? 1 : 0)
+                .Fuel(m.ReadSingle(O.FuelLevel) * m.ReadSingle(O.FuelCapacity))
+                // Revolutions per second.
+                .WheelSpeed(i => m.ReadSingle(O.TyreRps + 4 * i) * 2 * Math.PI)
+                .BrakeTemp(i => m.ReadSingle(O.BrakeTemp + 4 * i))
+                .TyrePressure(i => m.ReadSingle(O.AirPressure + 4 * i) * Channels.PsiPerKpa)
+                .TyreWear(i => m.ReadSingle(O.TyreWear + 4 * i) * 100)
+                .Values,
         };
     }
 }

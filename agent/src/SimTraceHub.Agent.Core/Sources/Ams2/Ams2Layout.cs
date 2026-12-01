@@ -168,5 +168,15 @@ internal static class Ams2Offsets
     public static readonly int TrackTemperature = Of(nameof(Ams2SharedMemory.mTrackTemperature));
     public static readonly int HighestFlagColour = Of(nameof(Ams2SharedMemory.mHighestFlagColour));
     public static readonly int PitMode = Of(nameof(Ams2SharedMemory.mPitMode));
+    public static readonly int FuelLevel = Of(nameof(Ams2SharedMemory.mFuelLevel));
+    public static readonly int FuelCapacity = Of(nameof(Ams2SharedMemory.mFuelCapacity));
+    public static readonly int AntiLockActive = Of(nameof(Ams2SharedMemory.mAntiLockActive));
+    public static readonly int AngularVelocity = Of(nameof(Ams2SharedMemory.mAngularVelocity));
+    public static readonly int LocalAcceleration = Of(nameof(Ams2SharedMemory.mLocalAcceleration));
+    public static readonly int TyreRps = Of(nameof(Ams2SharedMemory.mTyreRPS));
+    public static readonly int TyreWear = Of(nameof(Ams2SharedMemory.mTyreWear));
+    public static readonly int BrakeTemp = Of(nameof(Ams2SharedMemory.mBrakeTempCelsius));
+    /// <summary>After mSequenceNumber: mWheelLocalPositionY, mSuspensionTravel and mSuspensionVelocity (4 floats each).</summary>
+    public static readonly int AirPressure = Of(nameof(Ams2SharedMemory.mSequenceNumber)) + 4 + 3 * 16;
     public static readonly int SequenceNumber = Of(nameof(Ams2SharedMemory.mSequenceNumber));
 }

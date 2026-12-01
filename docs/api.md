@@ -121,6 +121,7 @@ Regras:
 | Códigos de catálogo | Minúsculos, até 64 caracteres, definidos pelo Desktop. O nome de exibição pode ser curado depois |
 | Faixas | `throttle`/`brake` 0..1 · `gear` -1..15 · `speed` 0..1000 km/h · `t` até 10 min no futuro |
 | Limites | 20 000 amostras e 500 voltas por lote · 16 MB descomprimido · até 32 canais em `extra` |
+| Canais extras | Nomes usados pelo agent: `gLat`, `gLong` (g, sinal do jogo), `yaw` (rad/s), `abs`, `tc` (0..1), `wheelFL…RR`, `brakeTempFL…RR` (°C), `tyrePressFL…RR` (psi), `tyreWearFL…RR` (% gasto), `fuel` (L), `fuelKg` (F1). Temperaturas, pressões, desgaste e combustível vão a cada 200 ms |
 | Voltas parciais | `laps` pode ser parcial: valores `null` não sobrescrevem o que já se sabe |
 | `laps[].kind` | Opcional: `pace`, `out`, `in`, `pit`, `start` ou `caution`. Ausente quando o jogo não informa o suficiente. Só voltas `pace` ou sem tipo entram na consistência |
 | Sobreposição | Amostras com a mesma (`sessão`, `t`) de lotes diferentes são ignoradas, sem duplicar |

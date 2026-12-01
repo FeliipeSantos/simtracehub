@@ -2,12 +2,12 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { LapConditions } from "@/components/lap-conditions";
-import { cx, ErrorState, Skeleton } from "@/components/ui";
+import { Breadcrumb, cx, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { displayName, isoDateTime, lapTimePadded, sectorNote, sectorTime } from "@/lib/format";
+import { displayName, isoDateTime, sectorNote, sectorTime } from "@/lib/format";
 import type { LeaderboardLapRow, LeaderboardLaps } from "@/types/api";
-import { BackBar, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, parseMode, PERSONAL_GREEN, qs } from "../shared";
+import { BestTime, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, parseMode, qs } from "../shared";
 
 /**
  * Third level: a car on a track. Overall: one line per driver (their best clean lap). Personal: every clean lap of the
@@ -29,7 +29,7 @@ export function LeaderboardCarView() {
   if (data.error) {
     return data.error.status === 404 ? <ErrorState error={new Error("Pista ou carro não encontrado.")} /> : <ErrorState error={data.error} onRetry={data.reload} />;
   }
-  if (!data.data) return <Skeleton className="h-64 rounded-[20px]" />;
+  if (!data.data) return <Skeleton className="h-64 rounded-2xl" />;
 
   const d = data.data;
   const trackName = displayName(d.track);
@@ -49,9 +49,9 @@ export function LeaderboardCarView() {
 
   return (
     <>
-      <BackBar
+      <Breadcrumb
         href={`/leaderboards/track?${qs({ tab: mode, game: gameCode, track: trackId })}`}
-        label="Voltar para carros"
+        label="Carros"
         crumb={`${trackName} — ${carName}`}
       />
       <LeaderboardHeader
@@ -72,7 +72,7 @@ export function LeaderboardCarView() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-border bg-surface">
+        <div className="overflow-x-auto fx-card">
           <table className="fx-table w-full whitespace-nowrap text-left">
             <thead>
               <tr>
@@ -114,12 +114,7 @@ export function LeaderboardCarView() {
                       <td className="tabular font-mono font-semibold text-white">#{r.lapNumber}</td>
                     )}
                     <td>
-                      <span
-                        className="tabular font-mono font-semibold"
-                        style={{ color: r.isOverallBest ? "var(--best)" : mode === "personal" && r.rank === 1 ? PERSONAL_GREEN : "var(--text)" }}
-                      >
-                        {lapTimePadded(r.lapTimeMs)}
-                      </span>
+                      <BestTime ms={r.lapTimeMs} plain={!r.isOverallBest && !(mode === "personal" && r.rank === 1)} />
                     </td>
                     {mode === "personal" && (
                       <td>

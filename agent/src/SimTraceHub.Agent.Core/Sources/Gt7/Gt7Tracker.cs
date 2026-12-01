@@ -29,6 +29,7 @@ public sealed class Gt7Tracker(Action<string>? log = null)
     private string? _sessionType;
     private long _tick;
     private int _event;
+    private Gt7Packet _last;
     private bool _hasPosition;
     private float _x, _y, _z;
     private int _lap = -1;
@@ -57,6 +58,7 @@ public sealed class Gt7Tracker(Action<string>? log = null)
             Move(p);
         }
 
+        _last = p;
         // The race is over once every lap is done: the car is no longer driven by the player.
         var finished = p.LapsInRace > 0 && p.Lap > p.LapsInRace;
         return new TelemetryFrame
@@ -86,10 +88,18 @@ public sealed class Gt7Tracker(Action<string>? log = null)
             TyreTempFr = SourceUtil.TyreTemp(p.TyreFr),
             TyreTempRl = SourceUtil.TyreTemp(p.TyreRl),
             TyreTempRr = SourceUtil.TyreTemp(p.TyreRr),
+            Extra = new Channels()
+                .Yaw(p.YawRate)
+                .Tc(p.TcsActive ? 1 : 0)
+                .Fuel(p.FuelCapacity > 0 ? p.Fuel : null)
+                .WheelSpeed(Wheel)
+                .Values,
             // Degrees, positive to the right (as in the other games).
             Steering = float.IsFinite(p.WheelRotation) ? -p.WheelRotation * 180f / MathF.PI : null,
         };
     }
+
+    private double Wheel(int i) => i switch { 0 => _last.WheelFl, 1 => _last.WheelFr, 2 => _last.WheelRl, _ => _last.WheelRr };
 
     private void Reset()
     {

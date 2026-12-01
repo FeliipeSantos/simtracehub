@@ -16,6 +16,8 @@ public sealed class RecorderOptions
     /// </summary>
     public TimeSpan ResumeWindow { get; init; } = TimeSpan.FromMinutes(30);
     /// <summary>How long to wait after crossing the line for the game to publish the lap time.</summary>
+    /// <summary>How often the channels that change slowly (temperatures, pressures, wear, fuel) are sent.</summary>
+    public TimeSpan SlowChannelInterval { get; init; } = TimeSpan.FromMilliseconds(200);
     public TimeSpan LapTimeSettle { get; init; } = TimeSpan.FromSeconds(3);
     /// <summary>Validity-flag changes this close to the line are attributed to the next lap.</summary>
     public TimeSpan ValidityCrossingWindow { get; init; } = TimeSpan.FromMilliseconds(500);
@@ -69,6 +71,8 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
         public DateTimeOffset? NotDrivingSince;
         public DateTimeOffset LastSampleAt = DateTimeOffset.MinValue;
         public DateTimeOffset BatchOpenedAt;
+        public DateTimeOffset SlowAt = DateTimeOffset.MinValue;
+        public int SlowLap = int.MinValue;
         /// <summary>Batches waiting for the track to be recognised (see <see cref="TelemetryFrame.DeferredTrack"/>).</summary>
         public readonly List<TelemetryBatch> Held = [];
         public readonly List<BatchSample> Samples = [];
@@ -303,11 +307,15 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
         return last > 0 ? [.. sectors, last] : sectors;
     }
 
-    private static void AddSample(ActiveSession s, TelemetryFrame f, DateTimeOffset now)
+    private void AddSample(ActiveSession s, TelemetryFrame f, DateTimeOffset now)
     {
         // Samples are keyed by (session, time) on the server: timestamps must be strictly increasing.
         var t = now <= s.LastSampleAt ? s.LastSampleAt.AddTicks(10) : now;
         s.LastSampleAt = t;
+
+        var slow = f.Lap != s.SlowLap || now - s.SlowAt >= options.SlowChannelInterval;
+        if (slow) (s.SlowAt, s.SlowLap) = (now, f.Lap);
+        var extra = f.Extra?.Where(kv => double.IsFinite(kv.Value) && (slow || !Channels.IsSlow(kv.Key))).Take(32).ToDictionary();
 
         s.Samples.Add(new BatchSample
         {
@@ -326,7 +334,7 @@ public sealed class SessionRecorder(RecorderOptions options, Func<DateTimeOffset
             TyreTemp = f.TyreTempFl is null && f.TyreTempFr is null && f.TyreTempRl is null && f.TyreTempRr is null
                 ? null
                 : new TyreTemps { Fl = f.TyreTempFl, Fr = f.TyreTempFr, Rl = f.TyreTempRl, Rr = f.TyreTempRr },
-            Extra = f.Extra is { Count: > 0 } ? f.Extra.Where(kv => double.IsFinite(kv.Value)).Take(32).ToDictionary() : null,
+            Extra = extra is { Count: > 0 } ? extra : null,
         });
     }
 

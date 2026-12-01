@@ -131,6 +131,25 @@ public sealed class SessionRecorderTests
     }
 
     [Fact]
+    public void Slow_channels_are_sent_a_few_times_per_second_and_at_the_start_of_each_lap()
+    {
+        var r = Recorder();
+        var n = 0;
+        var batches = Drive(r, _ => new TelemetryFrame
+        {
+            Simulator = "acc", Track = "monza", Car = "car", IsDriving = true, Lap = n++ < 63 ? 1 : 2, Speed = 200,
+            Extra = new Channels().G(1, 1).Fuel(40).BrakeTemp(_ => 300).Values,
+        }, 120);
+        batches.AddRange(r.Finish());
+        var samples = batches.SelectMany(b => b.Samples).ToList();
+        Assert.All(samples, s => Assert.Equal(1, s.Extra!["gLat"]));
+        Assert.InRange(samples.Count(s => s.Extra!.ContainsKey("brakeTempFL")), 9, 13); // 2 s
+        Assert.Equal(samples.Count(s => s.Extra!.ContainsKey("fuel")), samples.Count(s => s.Extra!.ContainsKey("brakeTempRR")));
+        Assert.True(samples.First(s => s.Lap == 1).Extra!.ContainsKey("fuel"));
+        Assert.True(samples.First(s => s.Lap == 2).Extra!.ContainsKey("fuel"));
+    }
+
+    [Fact]
     public void Lap_keeps_the_track_condition_and_compound_seen_at_its_end()
     {
         var r = Recorder();

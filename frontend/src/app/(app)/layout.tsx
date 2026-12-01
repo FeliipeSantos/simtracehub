@@ -1,3 +1,4 @@
+import { AgentVersion } from "@/components/agent-version";
 import { AppShell } from "@/components/app-shell";
 import { SourceLink } from "@/components/source-link";
 import { UserProvider } from "@/components/user-context";
@@ -6,7 +7,7 @@ import { UserProvider } from "@/components/user-context";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <UserProvider>
-      <AppShell footer={<SourceLink className="mt-3 block text-center text-xs text-faint hover:text-text" />}>{children}</AppShell>
+      <AppShell version={<AgentVersion />} footer={<SourceLink className="mt-3 block text-center text-xs text-faint hover:text-text" />}>{children}</AppShell>
     </UserProvider>
   );
 }

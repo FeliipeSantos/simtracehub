@@ -27,6 +27,27 @@ export type ChannelId =
   | "tyreFR"
   | "tyreRL"
   | "tyreRR"
+  /** Accelerations in g: to the right and forward. */
+  | "gLat"
+  | "gLong"
+  /** Intervention of the aids (%). */
+  | "abs"
+  | "tc"
+  | "brakeTempFL"
+  | "brakeTempFR"
+  | "brakeTempRL"
+  | "brakeTempRR"
+  /** psi */
+  | "pressFL"
+  | "pressFR"
+  | "pressRL"
+  | "pressRR"
+  /** % worn */
+  | "wearFL"
+  | "wearFR"
+  | "wearRL"
+  | "wearRR"
+  | "fuel"
   /** Seconds against the reference lap (computed, see lap-analysis). */
   | "delta";
 
@@ -39,6 +60,8 @@ export type LapTrace = {
   channels: Partial<Record<ChannelId, (number | null)[]>>;
   /** Steering unit: normalised input in % (most games) or wheel angle in degrees (iRacing, R3E). */
   steerUnit: "%" | "°";
+  /** Games report litres, except F1 (kilograms). */
+  fuelUnit: "L" | "kg";
   /** Top-down track path (world X and Z), null when the game gives no position. */
   path: { a: (number | null)[]; b: (number | null)[] } | null;
   samples: number;
@@ -104,26 +127,85 @@ export function buildTrace(s: TelemetrySeries): LapTrace {
     axis = "time";
   }
 
+  const time = drivenTime(s.time);
+  const steer = useDegrees ? steeringDeg : pct(ch.steerInput);
+  const fuelKg = (ch.fuelKg ?? []).some(finite);
+  const four = (name: string) => [hold(ch[`${name}FL`]), hold(ch[`${name}FR`]), hold(ch[`${name}RL`]), hold(ch[`${name}RR`])];
+  const [brakeTempFL, brakeTempFR, brakeTempRL, brakeTempRR] = four("brakeTemp");
+  const [pressFL, pressFR, pressRL, pressRR] = four("tyrePress");
+  const [wearFL, wearFR, wearRL, wearRR] = four("tyreWear");
+
   return {
     x,
-    time: drivenTime(s.time),
+    time,
     axis,
     samples: n,
     path,
     steerUnit: useDegrees ? "°" : "%",
+    fuelUnit: fuelKg ? "kg" : "L",
     channels: {
       speed: ch.speed,
       throttle: pct(ch.throttle),
       brake: pct(ch.brake),
       gear: ch.gear,
       rpm: ch.rpm,
-      steer: useDegrees ? steeringDeg : pct(ch.steerInput),
+      steer,
       tyreFL: ch.tyreTempFL,
       tyreFR: ch.tyreTempFR,
       tyreRL: ch.tyreTempRL,
       tyreRR: ch.tyreTempRR,
+      gLat: sameSign(ch.gLat, steer),
+      gLong: sameSign(ch.gLong, rateOf(ch.speed, time)),
+      abs: pct(ch.abs),
+      tc: pct(ch.tc),
+      brakeTempFL,
+      brakeTempFR,
+      brakeTempRL,
+      brakeTempRR,
+      pressFL,
+      pressFR,
+      pressRL,
+      pressRR,
+      wearFL,
+      wearFR,
+      wearRL,
+      wearRR,
+      fuel: hold(fuelKg ? ch.fuelKg : ch.fuel),
     },
   };
+}
+
+type Values = (number | null)[];
+
+/** Channels that change slowly are sent a few times per second: the last value stands until the next one. */
+function hold(values: Values | undefined): Values | undefined {
+  if (!values) return undefined;
+  let last: number | null = null;
+  return values.map((v) => (finite(v) ? (last = v) : last));
+}
+
+/** How fast a channel changes, over about a tenth of a second. */
+function rateOf(values: Values | undefined, time: number[]): Values | undefined {
+  return values?.map((v, i) => {
+    const j = Math.max(0, i - 6);
+    const dt = time[i] - time[j];
+    const before = values[j];
+    return finite(v) && finite(before) && dt > 0 ? (v - before) / dt : null;
+  });
+}
+
+/**
+ * Games disagree on which way an acceleration is positive. The car settles it: it accelerates forward when the speed
+ * rises, and to the side it is steered to. Turned around when the two go against each other over the lap.
+ */
+function sameSign(values: Values | undefined, guide: Values | undefined): Values | undefined {
+  if (!values || !guide) return values;
+  let sum = 0;
+  values.forEach((v, i) => {
+    const g = guide[i];
+    if (finite(v) && finite(g)) sum += v * g;
+  });
+  return sum < 0 ? values.map((v) => (finite(v) ? -v : v)) : values;
 }
 
 /** Nothing is recorded while the game is paused: a hole longer than this is not driving time. */
@@ -201,7 +283,13 @@ export function nearestIndex(xs: number[], x: number): number {
 
 /** CSV with one row per sample of every shown lap. */
 export function tracesToCsv(rows: { label: string; trace: LapTrace }[]): string {
-  const cols: ChannelId[] = ["speed", "throttle", "brake", "gear", "rpm", "steer", "tyreFL", "tyreFR", "tyreRL", "tyreRR"];
+  const all: ChannelId[] = [
+    "speed", "throttle", "brake", "gear", "rpm", "steer", "tyreFL", "tyreFR", "tyreRL", "tyreRR", "gLat", "gLong", "abs", "tc",
+    "brakeTempFL", "brakeTempFR", "brakeTempRL", "brakeTempRR", "pressFL", "pressFR", "pressRL", "pressRR",
+    "wearFL", "wearFR", "wearRL", "wearRR", "fuel",
+  ];
+  // The first ten are always there; the others only when some lap has them.
+  const cols = all.filter((c, i) => i < 10 || rows.some((r) => r.trace.channels[c]?.some(finite)));
   const header = ["volta", rows[0]?.trace.axis === "time" ? "tempo_s" : "distancia_m", ...cols].join(";");
   const lines = [header];
   for (const { label, trace } of rows) {

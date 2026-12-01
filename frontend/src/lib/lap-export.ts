@@ -31,7 +31,30 @@ const CHANNELS: ExportChannel[] = [
   { csv: "pos_x_m", motec: "Car Pos X", short: "PosX", unit: "m", decimals: 2, read: (s, i) => num(s.channels.posX?.[i]) },
   { csv: "pos_y_m", motec: "Car Pos Y", short: "PosY", unit: "m", decimals: 2, read: (s, i) => num(s.channels.posY?.[i]) },
   { csv: "pos_z_m", motec: "Car Pos Z", short: "PosZ", unit: "m", decimals: 2, read: (s, i) => num(s.channels.posZ?.[i]) },
+  // As the game reports them (the sign of the accelerations differs between games).
+  { csv: "g_lat", motec: "G Force Lat", short: "GLat", unit: "G", decimals: 2, read: (s, i) => num(s.channels.gLat?.[i]) },
+  { csv: "g_long", motec: "G Force Long", short: "GLong", unit: "G", decimals: 2, read: (s, i) => num(s.channels.gLong?.[i]) },
+  { csv: "yaw_rate_rad_s", motec: "Yaw Rate", short: "Yaw", unit: "rad/s", decimals: 3, read: (s, i) => num(s.channels.yaw?.[i]) },
+  { csv: "abs_pct", motec: "ABS Active", short: "ABS", unit: "%", decimals: 0, read: (s, i) => pct(s.channels.abs?.[i]) },
+  { csv: "tc_pct", motec: "TC Active", short: "TC", unit: "%", decimals: 0, read: (s, i) => pct(s.channels.tc?.[i]) },
+  { csv: "fuel_l", motec: "Fuel Level", short: "Fuel", unit: "l", decimals: 2, read: (s, i) => num(s.channels.fuel?.[i]) },
+  { csv: "fuel_kg", motec: "Fuel Mass", short: "FuelKg", unit: "kg", decimals: 2, read: (s, i) => num(s.channels.fuelKg?.[i]) },
+  ...perWheel("wheel", "wheel_speed", "Wheel Speed", "WSpd", "", 1),
+  ...perWheel("brakeTemp", "brake_temp_c", "Brake Temp", "BT", "C", 0),
+  ...perWheel("tyrePress", "tyre_press_psi", "Tyre Pres", "TP", "psi", 1),
+  ...perWheel("tyreWear", "tyre_wear_pct", "Tyre Wear", "TW", "%", 1),
 ];
+
+function perWheel(channel: string, csv: string, motec: string, short: string, unit: string, decimals: number): ExportChannel[] {
+  return ["FL", "FR", "RL", "RR"].map((w) => ({
+    csv: `${csv}_${w.toLowerCase()}`,
+    motec: `${motec} ${w}`,
+    short: `${short}${w}`,
+    unit,
+    decimals,
+    read: (s, i) => num(s.channels[`${channel}${w}`]?.[i]),
+  }));
+}
 
 
 export type LapExportFormat = "csv" | "csvy" | "motec";
@@ -39,7 +62,7 @@ export type LapExportFormat = "csv" | "csvy" | "motec";
 /** Downloads the full-resolution telemetry of one lap in the chosen format. */
 export async function exportLap(session: SessionSummary, lap: Lap, format: LapExportFormat) {
   // Every sample of the lap (packed binary, decoded in the browser).
-  const series = await loadPackedLap(`sessions/${session.id}/laps/${lap.lapNumber}/telemetry/packed`);
+  const series = holdSlow(await loadPackedLap(`sessions/${session.id}/laps/${lap.lapNumber}/telemetry/packed`));
   if (series.time.length === 0) throw new Error("Esta volta não tem amostras de telemetria.");
   // Only channels the game actually sent.
   const channels = CHANNELS.filter((c) => series.time.some((_, i) => c.read(series, i) !== null));
@@ -52,6 +75,19 @@ export async function exportLap(session: SessionSummary, lap: Lap, format: LapEx
   const csv = toCsv(series, channels);
   if (format === "csv") download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
   else download(new Blob([`${csvyHeader(session, lap, series, channels)}${csv}`], { type: "text/csv;charset=utf-8" }), `${base}.csvy`);
+}
+
+/** Channels sent a few times per second keep their last value until the next one. */
+function holdSlow(s: TelemetrySeries): TelemetrySeries {
+  const slow = /^(brakeTemp|tyrePress|tyreWear|fuel)/;
+  const channels = Object.fromEntries(
+    Object.entries(s.channels).map(([name, values]) => {
+      if (!slow.test(name)) return [name, values];
+      let last: number | null = null;
+      return [name, values.map((v) => (num(v) === null ? last : (last = v)))];
+    }),
+  );
+  return { ...s, channels };
 }
 
 function toCsv(s: TelemetrySeries, channels: ExportChannel[]) {

@@ -62,7 +62,7 @@ export function CornerTable({
   if (by) order.sort((a, b) => (by.value(b) ?? -1) - (by.value(a) ?? -1));
 
   return (
-    <div className="overflow-x-auto rounded-[14px] border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="fx-table fx-table-compact w-full whitespace-nowrap text-left">
         <thead>
           <tr>
@@ -426,7 +426,7 @@ export function CornerLapTable({
   const order = laps.map((_, i) => i).sort((a, b) => (report.figures[a][zone].time ?? Infinity) - (report.figures[b][zone].time ?? Infinity));
   const place = (v: number | null, r: number | null, isRef: boolean) => (v === null ? "—" : r === null ? "—" : isRef ? "ref." : `${signed(v - r, 1)} m`);
   return (
-    <div className="max-h-[420px] overflow-auto rounded-[14px] border border-border">
+    <div className="max-h-[420px] overflow-auto rounded-xl border border-border">
       <table className="fx-table fx-table-compact w-full whitespace-nowrap text-left">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr>

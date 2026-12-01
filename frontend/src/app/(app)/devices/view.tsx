@@ -36,6 +36,7 @@ export function DevicesView() {
   return (
     <>
       <PageHeader
+        tag="Conta e configurações"
         title="Dispositivos"
         description="PCs conectados à sua conta pelo SimTraceHub Agent."
         action={limit !== undefined ? <Badge tone="accent">{`${active} de ${limit} ativos`}</Badge> : undefined}

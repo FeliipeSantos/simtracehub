@@ -16,6 +16,9 @@ const AGENT_RED = "#e5484d";
 
 /** Release notes of each published version (newest first). */
 const CHANGELOG: Record<string, string[]> = {
+  "0.6.0": [
+    "Canais novos, conforme o jogo: forças G, ABS e controle de tração, rotação das rodas, freios, pressão e desgaste dos pneus, e combustível.",
+  ],
   "0.5.0": [
     "Tipo de cada volta: ritmo, largada, saída, entrada ou parada no box e bandeira amarela.",
     "F1 25 / 26: equipes e pistas aparecem pelo nome.",
@@ -144,11 +147,11 @@ function DownloadIcon({ size = 20 }: { size?: number }) {
 }
 
 const btnPrimary =
-  "inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#ededed] px-5 text-base leading-[1.6] font-medium text-[#161617] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] transition-colors hover:bg-white";
-const card = "rounded-[20px] border border-[rgba(237,237,237,0.08)] bg-[#19191b] shadow-[0_12px_30px_rgba(0,0,0,0.4)]";
-const tag = "mb-1 text-sm leading-[1.6] font-medium text-muted";
-const h3 = "mb-3 text-[calc(1.3rem+.6vw)] leading-[1.2] font-medium text-white xl:text-[1.75rem]";
-const h4 = "text-[calc(1.275rem+.3vw)] leading-[1.2] font-medium text-white xl:text-[1.5rem]";
+  "inline-flex min-h-11 py-1.5 items-center gap-2 rounded-[10px] bg-[#ededed] px-[18px] text-sm leading-[1.6] font-semibold text-[#161617] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] transition-colors hover:bg-white";
+const card = "fx-card";
+const tag = "fx-section-tag";
+const h3 = "fx-h2 mb-3 !text-[22px]";
+const h4 = "fx-h2";
 const code = "font-mono text-[14px] text-[#d63384]";
 
 function Step({ n, color, soft, title, children }: { n: number; color: string; soft: string; title: string; children: ReactNode }) {
@@ -161,7 +164,7 @@ function Step({ n, color, soft, title, children }: { n: number; color: string; s
         >
           {n}
         </div>
-        <h4 className="text-xl leading-[1.2] font-medium text-white">{title}</h4>
+        <h4 className="text-xl leading-[1.2] font-bold text-text">{title}</h4>
       </div>
       <p className="text-sm leading-[1.6] text-muted">{children}</p>
     </div>
@@ -194,33 +197,30 @@ async function DownloadAgent() {
 
       {/* Page header */}
       <div className="mb-6">
-        <div className="mb-2 text-sm leading-[1.6] font-medium text-muted">Cliente de telemetria</div>
-        <h1 className="mb-1 text-[calc(1.325rem+.9vw)] leading-[1.2] font-medium text-white xl:text-[2rem]">Baixar SimTraceHub Agent</h1>
-        <p className="text-muted">
+        <div className="fx-section-tag">Cliente de telemetria</div>
+        <h1 className="fx-title">Baixar SimTraceHub Agent</h1>
+        <p className="mt-1 text-[15px] text-muted">
           Instale o agente leve de telemetria que roda em segundo plano no Windows{size ? ` (download de ${size})` : ""}.
         </p>
       </div>
 
       {/* Download hero */}
       <div
-        className="mb-6 rounded-[20px] p-7 shadow-[0_12px_30px_rgba(0,0,0,0.4)]"
-        style={{
-          background: "radial-gradient(ellipse at top right, rgba(237, 237, 237, 0.03) 0%, rgba(31, 31, 32, 0.95) 70%)",
-          border: "1px solid rgba(237, 237, 237, 0.1)",
-        }}
+        className="fx-card mb-6 p-7"
+        style={{ background: "linear-gradient(160deg, rgba(45,212,191,0.10), var(--surface) 55%)", borderColor: "rgba(45,212,191,0.3)" }}
       >
         <div className="grid items-center gap-6 p-2 min-[992px]:grid-cols-[2fr_1fr]">
           <div>
-            <div className="mb-2 flex items-center gap-2">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-[#4cc38a]">
                 <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#4cc38a]" />
                 Versão mais recente
               </span>
-              <span className="inline-block rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-[#a970ff]">
+              <span className="inline-block rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-[#c46bff]">
                 Windows 10 / 11 (64 bits)
               </span>
             </div>
-            <h2 className="mb-2 text-[calc(1.3rem+.6vw)] leading-[1.2] font-medium text-white xl:text-[1.75rem]">
+            <h2 className="fx-h2 mb-2 !text-2xl">
               SimTraceHub Agent em segundo plano
             </h2>
             <p className="mb-4 text-muted" style={{ fontSize: "1rem", lineHeight: 1.6 }}>
@@ -240,7 +240,7 @@ async function DownloadAgent() {
             </div>
           </div>
           <div className="text-center">
-            <div className="rounded-2xl p-6" style={{ background: "rgba(0, 0, 0, 0.3)", border: "1px solid rgba(255, 255, 255, 0.06)" }}>
+            <div className="fx-inset p-6">
               <div className="mb-4 inline-flex items-center justify-center">
                 <AgentTile color={AGENT_GREEN} size={72} glow />
               </div>
@@ -256,7 +256,7 @@ async function DownloadAgent() {
         <section className={cx(card, "mb-6 p-7")} id="agentRelease">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="mb-2 text-sm leading-[1.6] font-medium text-muted">Versão mais recente</div>
+              <div className="fx-section-tag">Versão mais recente</div>
               <h3 className={cx(h4, "mb-1 text-[calc(1.275rem+.3vw)]")}>Versão {release.version}</h3>
               <div className="text-sm leading-[1.6] text-muted">
                 Publicada em {release.publishedAt.toISOString().slice(0, 10)} • Download de {size}
@@ -270,7 +270,7 @@ async function DownloadAgent() {
           </div>
           {changes && (
             <>
-              <h4 className="mt-6 mb-2 text-base leading-[1.2] font-medium text-white">Novidades</h4>
+              <h4 className="mt-6 mb-2 text-base leading-[1.2] font-bold text-text">Novidades</h4>
               <ul className="text-muted">
                 {changes.map((c) => (
                   <li key={c}>{c}</li>
@@ -294,7 +294,7 @@ async function DownloadAgent() {
           </a>
           , extraia o arquivo e execute o instalador no seu PC com Windows.
         </Step>
-        <Step n={2} color="#a970ff" soft="rgba(237, 237, 237, 0.06)" title="Roda discreto na bandeja">
+        <Step n={2} color="#c46bff" soft="rgba(237, 237, 237, 0.06)" title="Roda discreto na bandeja">
           O agente fica na bandeja do sistema do Windows e espera em segundo plano até um simulador compatível começar a enviar dados.
         </Step>
         <Step n={3} color="#4cc38a" soft="rgba(76, 195, 138, 0.15)" title="Clique no ícone e autorize">
@@ -395,7 +395,7 @@ async function DownloadAgent() {
         <div className="grid gap-6 md:grid-cols-2 min-[992px]:grid-cols-3">
           {SIMULATORS.map((s) => (
             <div key={s.name} className={cx(card, "h-full p-6")}>
-              <h3 className="mb-2 text-xl leading-[1.2] font-medium text-white">{s.name}</h3>
+              <h3 className="mb-2 text-xl leading-[1.2] font-bold text-text">{s.name}</h3>
               <p className="text-sm leading-[1.6] text-muted" style={{ lineHeight: 1.6 }}>
                 {s.setup}
               </p>
@@ -411,10 +411,10 @@ async function DownloadAgent() {
       {/* Troubleshooting */}
       <section className="mb-12" id="troubleshooting">
         <div className="mb-6 text-center">
-          <span className="mb-2 inline-block text-sm leading-[1.6] font-medium text-muted">Solução de problemas</span>
+          <span className="fx-section-tag">Solução de problemas</span>
           <h2 className="mb-4 text-[1.75rem] leading-[1.2] font-medium tracking-[-0.02em] text-white">Problemas comuns e soluções</h2>
         </div>
-        <div className="mx-auto min-[992px]:w-10/12">
+        <div>
           <TroubleshootingFaq />
         </div>
         <p className="mt-6 text-center text-muted">
@@ -426,8 +426,8 @@ async function DownloadAgent() {
       <div className={cx(card, "p-7")}>
         <div className="grid items-center gap-6 min-[992px]:grid-cols-[2fr_1fr]">
           <div>
-            <span className="mb-1 inline-block text-sm leading-[1.6] font-medium text-muted">Telemetria automática</span>
-            <h4 className="mb-2 text-xl leading-[1.2] font-medium text-white">Captura automática e análise das voltas</h4>
+            <span className="fx-section-tag">Telemetria automática</span>
+            <h4 className="mb-2 text-xl leading-[1.2] font-bold text-text">Captura automática e análise das voltas</h4>
             <p className="text-muted" style={{ lineHeight: 1.6 }}>
               Depois de autorizado, o agente percebe sozinho quando você entra em um simulador compatível (Automobilista 2, Assetto Corsa,
               Assetto Corsa Competizione, iRacing, RaceRoom, F1 25 / 26 ou Gran Turismo 7), registra a telemetria a 60 Hz e envia para a sua conta. Depois é só

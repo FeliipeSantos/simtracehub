@@ -10,10 +10,10 @@ import { countries } from "./countries";
 type Status = { tone: "success" | "danger"; text: string } | null;
 
 const INPUT =
-  "w-full rounded-[10px] border border-[#ffffff1f] bg-[rgba(24,24,25,0.7)] px-[.9rem] py-[.65rem] text-[.95rem] leading-[1.6] text-white transition-[border-color,box-shadow] outline-none focus:border-[#ededed] focus:shadow-[0_0_0_3px_#ededed12]";
+  "min-h-11 w-full rounded-[10px] border border-border-strong bg-bg px-[.9rem] py-[.55rem] text-sm leading-[1.6] text-text transition-[border-color,box-shadow] outline-none focus:border-brand focus:shadow-[0_0_0_3px_rgba(45,212,191,0.12)]";
 const LABEL = "mb-[.4rem] block text-[.8rem] leading-[1.6] font-semibold text-faint";
 const SAVE =
-  "inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#ededed] px-6 py-[.6rem] text-[.95rem] leading-[1.6] font-semibold text-[#121213] transition-shadow hover:enabled:shadow-[0_6px_22px_#ededed2e] disabled:cursor-not-allowed disabled:bg-[#ffffff12] disabled:text-muted max-sm:w-full";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#ededed] px-[18px] text-sm leading-[1.6] font-semibold text-[#121213] transition-shadow hover:enabled:shadow-[0_6px_22px_#ededed2e] disabled:cursor-not-allowed disabled:bg-[#ffffff12] disabled:text-muted max-sm:w-full";
 
 const SECTIONS = [
   { id: "perfil", label: "Perfil" },
@@ -47,7 +47,7 @@ function useSaver(reload: () => void) {
 
 export function SettingsTab({ user, reload }: { user: UserDto; reload: () => void }) {
   return (
-    <div className="max-w-[760px]">
+    <div>
       <nav className="mb-4 flex gap-2 overflow-x-auto [scrollbar-width:none] md:hidden" aria-label="Seções das configurações">
         {SECTIONS.map((s) => (
           <a
@@ -59,19 +59,22 @@ export function SettingsTab({ user, reload }: { user: UserDto; reload: () => voi
           </a>
         ))}
       </nav>
+      {/* Two columns when there is room, so the cards fill the page. */}
+      <div className="gap-3 2xl:columns-2">
       <ProfileCard user={user} reload={reload} />
       <PreferencesCard user={user} reload={reload} />
       <EmailCard user={user} reload={reload} />
       <PrivacyCard user={user} reload={reload} />
       <SecurityCard />
+      </div>
     </div>
   );
 }
 
 function Card({ id, title, sub, children }: { id: string; title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="mb-5 scroll-mt-6 rounded-2xl border border-border bg-[rgba(33,33,34,0.7)] p-6 transition-colors hover:border-[#ffffff24]">
-      <h2 className={cx("text-[1.1rem] leading-[1.2] font-medium text-white", sub ? "" : "mb-3")}>{title}</h2>
+    <section id={id} className="fx-card mb-3 scroll-mt-6 break-inside-avoid p-[22px]">
+      <h2 className={cx("text-lg leading-[1.25] font-bold text-text", sub ? "" : "mb-3")}>{title}</h2>
       {sub && <p className="mt-[.1rem] mb-4 text-[.82rem] leading-[1.6] text-faint">{sub}</p>}
       {children}
     </section>
@@ -121,7 +124,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col rounded-xl border border-[#ffffff24] p-[3px]" role="radiogroup">
+    <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-border bg-bg p-1" role="radiogroup">
       {options.map((o) => (
         <label key={o.value} className="cursor-pointer">
           <input
@@ -133,7 +136,7 @@ function Segmented<T extends string>({
             onChange={() => onChange(o.value)}
             className="peer sr-only"
           />
-          <span className="block rounded-[9px] px-[1.1rem] py-[.45rem] text-center text-[.88rem] leading-[1.6] font-medium text-muted transition-colors peer-checked:bg-[#ededed] peer-checked:font-semibold peer-checked:text-[#121213] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ededed]">
+          <span className="block rounded-[9px] px-[1.1rem] py-[.45rem] border border-transparent text-center text-[.88rem] leading-[1.6] font-semibold text-faint transition-colors peer-checked:border-brand/40 peer-checked:bg-brand/15 peer-checked:text-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ededed]">
             {o.label}
           </span>
         </label>
@@ -332,8 +335,8 @@ function PrivacyCard({ user, reload }: { user: UserDto; reload: () => void }) {
           <label
             key={o.title}
             className={cx(
-              "flex cursor-pointer flex-col gap-[.4rem] rounded-xl border bg-[rgba(24,24,25,0.6)] p-4 transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#ededed]",
-              user.shareLaps === o.value ? "border-[#ededed] bg-[#ffffff0d]" : "border-[#ffffff1f] hover:border-[#ededed4d]",
+              "flex cursor-pointer flex-col gap-[.4rem] rounded-xl border bg-bg p-4 transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#ededed]",
+              user.shareLaps === o.value ? "border-brand/40 bg-brand/10" : "border-border hover:border-border-strong",
             )}
           >
             <input
@@ -418,7 +421,7 @@ function SecurityCard() {
             <div className="text-[.92rem] leading-[1.6] font-semibold text-white">Senha</div>
             <p className="mt-[.15rem] text-[.85rem] leading-[1.6] text-muted">Use pelo menos 10 caracteres, com letras e números.</p>
           </div>
-          <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-5 text-base font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]">
+          <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[18px] text-sm font-semibold text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]">
             Alterar senha
           </span>
         </summary>
@@ -444,7 +447,7 @@ function SecurityCard() {
           type="button"
           onClick={disconnectAgents}
           disabled={agentsBusy}
-          className="inline-flex shrink-0 items-center justify-center gap-[.4rem] rounded-[10px] border border-[rgba(229,72,77,0.6)] bg-transparent px-[1.2rem] py-[.6rem] text-base leading-[1.6] font-semibold text-white transition-colors hover:bg-[#e5484d1f] disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-[.4rem] rounded-[10px] border border-[rgba(229,72,77,0.6)] bg-transparent px-[18px] text-sm leading-[1.6] font-semibold text-text transition-colors hover:bg-[#e5484d1f] disabled:opacity-60"
         >
           {agentsBusy ? (
             <Spinner className="h-4 w-4" />

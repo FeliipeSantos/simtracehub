@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, cx, EmptyState, ErrorState, Loading, PageHeader, Pagination } from "@/components/ui";
+import { Badge, Button, cx, EmptyState, ErrorState, Loading, PageHeader, Pagination } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { dateTime, label, lapTime, speed } from "@/lib/format";
+import { dateTime, displayName, lapTime, speed } from "@/lib/format";
 import type { LapHistoryItem, Paged } from "@/types/api";
 
 export function LapsView() {
@@ -27,6 +27,7 @@ export function LapsView() {
   return (
     <>
       <PageHeader
+        tag="Banco de telemetria"
         title="Histórico de voltas"
         description="Todas as voltas cronometradas, da mais recente para a mais antiga. Selecione até 4 para comparar."
         action={
@@ -35,8 +36,8 @@ export function LapsView() {
           </Button>
         }
       />
-      <Card>
-        <label className="mb-4 inline-flex items-center gap-2 text-sm text-muted">
+      <section className="fx-card overflow-hidden">
+        <label className="flex items-center gap-2 px-5 py-4 text-sm text-muted">
           <input
             type="checkbox"
             checked={validOnly}
@@ -44,19 +45,19 @@ export function LapsView() {
               setPage(1);
               setValidOnly(e.target.checked);
             }}
-            className="h-4 w-4 accent-[var(--accent)]"
+            className="h-4 w-4 accent-[var(--brand)]"
           />
           Somente voltas válidas
         </label>
 
-        {loading && !data && <Loading />}
-        {error && <ErrorState error={error} onRetry={reload} />}
+        {loading && !data && <div className="px-5"><Loading /></div>}
+        {error && <div className="p-5 pt-0"><ErrorState error={error} onRetry={reload} /></div>}
         {data && data.totalCount === 0 && (
-          <EmptyState title="Nenhuma volta cronometrada" description="As voltas aparecem aqui depois que o SimTraceHub Agent sincronizar suas sessões." />
+          <div className="p-5 pt-0"><EmptyState title="Nenhuma volta cronometrada" description="As voltas aparecem aqui depois que o SimTraceHub Agent sincronizar suas sessões." /></div>
         )}
         {data && data.totalCount > 0 && (
           <>
-            <div className="-mx-5 overflow-x-auto">
+            <div className="overflow-x-auto border-t border-border">
               <table className="fx-table w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="text-left">
@@ -71,18 +72,18 @@ export function LapsView() {
                 </thead>
                 <tbody>
                   {data.items.map(({ lap, session }) => (
-                    <tr key={lap.id} className={cx("border-b border-border/60 last:border-0", selected.includes(lap.id) && "bg-accent-soft")}>
+                    <tr key={lap.id} className={cx("", selected.includes(lap.id) && "bg-accent-soft")}>
                       <td className="px-5 py-2.5">
                         <input
                           type="checkbox"
                           aria-label={`Selecionar volta ${lap.lapNumber}`}
                           checked={selected.includes(lap.id)}
                           onChange={() => toggle(lap.id)}
-                          className="h-4 w-4 accent-[var(--accent)]"
+                          className="h-4 w-4 accent-[var(--brand)]"
                         />
                       </td>
-                      <td className="px-3 py-2.5 capitalize">{label(session.track)}</td>
-                      <td className="px-3 py-2.5 capitalize text-muted">{label(session.car)}</td>
+                      <td className="px-3 py-2.5">{displayName(session.track)}</td>
+                      <td className="px-3 py-2.5 text-muted">{displayName(session.car)}</td>
                       <td className="px-3 py-2.5">
                         <Link href={`/sessions/${session.id}`} className="tabular text-muted hover:text-accent">
                           {dateTime(session.startedAt, timeZone)}
@@ -92,16 +93,16 @@ export function LapsView() {
                         {lap.lapNumber} {!lap.isValid && <Badge tone="danger">inválida</Badge>}
                       </td>
                       <td className="tabular px-3 py-2.5 text-right text-muted">{speed(lap.result?.maxSpeedKph, units)}</td>
-                      <td className="tabular px-5 py-2.5 text-right font-mono text-accent">{lapTime(lap.lapTimeMs)}</td>
+                      <td className="tabular px-5 py-2.5 text-right font-mono"><span className={lap.isValid ? "font-semibold text-text" : "text-danger"}>{lapTime(lap.lapTimeMs)}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <Pagination page={data.page} totalPages={data.totalPages} onPage={setPage} />
+            <div className="px-5 pb-4 empty:hidden"><Pagination page={data.page} totalPages={data.totalPages} onPage={setPage} /></div>
           </>
         )}
-      </Card>
+      </section>
     </>
   );
 }

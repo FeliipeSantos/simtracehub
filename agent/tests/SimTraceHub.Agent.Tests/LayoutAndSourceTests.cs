@@ -133,6 +133,28 @@ public sealed class Ams2SourceTests
         Assert.Equal(42, f.SimTick);
     }
 
+    [Fact]
+    public void Extra_channels()
+    {
+        // Offsets published by two independent readers of the same memory.
+        Assert.Equal((6840, 6888, 6944, 6956, 7040, 7136, 7184, 7372), (Ams2Offsets.FuelLevel, Ams2Offsets.AntiLockActive, Ams2Offsets.AngularVelocity,
+            Ams2Offsets.LocalAcceleration, Ams2Offsets.TyreRps, Ams2Offsets.TyreWear, Ams2Offsets.BrakeTemp, Ams2Offsets.AirPressure));
+        var mem = Memory().F32(Ams2Offsets.LocalAcceleration, 9.80665f).F32(Ams2Offsets.LocalAcceleration + 8, 19.6133f).F32(Ams2Offsets.AngularVelocity + 4, 0.5f)
+            .U8(Ams2Offsets.AntiLockActive, 1).F32(Ams2Offsets.FuelLevel, 0.5f).F32(Ams2Offsets.FuelCapacity, 100f);
+        for (var i = 0; i < 4; i++)
+            mem.F32(Ams2Offsets.TyreRps + 4 * i, -10f).F32(Ams2Offsets.BrakeTemp + 4 * i, 300 + i).F32(Ams2Offsets.AirPressure + 4 * i, 180f).F32(Ams2Offsets.TyreWear + 4 * i, 0.125f);
+        using var source = new Ams2Source(_ => mem.Region(), () => true);
+        Assert.True(source.TryConnect());
+        var x = source.Read()!.Extra!;
+        Assert.Equal((1.0, -2.0, 0.5, 1.0, 50.0), (x["gLat"], x["gLong"], x["yaw"], x["abs"], x["fuel"]));
+        Assert.Equal((62.8, 303.0, 26.1, 12.5), (x["wheelFL"], x["brakeTempRR"], x["tyrePressFL"], x["tyreWearRL"]));
+        Assert.True(x.Count <= 32);
+
+        // Not filled by the game: not sent.
+        mem.F32(Ams2Offsets.AirPressure + 4, 0);
+        Assert.DoesNotContain(source.Read()!.Extra!.Keys, k => k.StartsWith("tyrePress"));
+    }
+
     [Theory]
     [InlineData(0u, 1u, false, false)]
     [InlineData(1u, 6u, true, true)]
@@ -271,6 +293,26 @@ public sealed class KunosSourceTests
     [Theory]
     [InlineData(KunosGame.Acc)]
     [InlineData(KunosGame.Ac)]
+    public void Extra_channels(KunosGame game)
+    {
+        Assert.Equal((12, 44, 88, 104, 120, 204, 252, 296, 348), (KunosOffsets.PFuel, KunosOffsets.PAccG, KunosOffsets.PPressure, KunosOffsets.PWheelSpeed,
+            KunosOffsets.PTyreWear, KunosOffsets.PTc, KunosOffsets.PAbs, KunosOffsets.PLocalAngularVelocity, KunosOffsets.PBrakeTemp));
+        var mem = Memory();
+        mem.Physics.F32(12, 42.5f).F32(44, 1.25f).F32(52, -1.5f).F32(204, 0.3f).F32(252, 0.7f).F32(300, -0.4f);
+        for (var i = 0; i < 4; i++) mem.Physics.F32(88 + 4 * i, 27 + i).F32(104 + 4 * i, 150 + i).F32(120 + 4 * i, 98).F32(348 + 4 * i, 400 + i);
+        using var source = new KunosSource(game, Opener(mem), () => true);
+        Assert.True(source.TryConnect());
+        var x = source.Read()!.Extra!;
+        Assert.Equal((1.25, -1.5, -0.4, 0.7, 0.3, 42.5), (x["gLat"], x["gLong"], x["yaw"], x["abs"], x["tc"], x["fuel"]));
+        Assert.Equal((28.0, 152.0, 403.0), (x["tyrePressFR"], x["wheelRL"], x["brakeTempRR"]));
+        Assert.Equal(game == KunosGame.Ac, x.ContainsKey("tyreWearFL"));
+        if (game == KunosGame.Ac) Assert.Equal(2.0, x["tyreWearFL"]);
+        Assert.True(x.Count <= 32);
+    }
+
+    [Theory]
+    [InlineData(KunosGame.Acc)]
+    [InlineData(KunosGame.Ac)]
     public void Reads_pits_and_flags(KunosGame game)
     {
         var (lane, flag) = game == KunosGame.Acc ? (KunosOffsets.AccIsInPitLane, KunosOffsets.AccFlag) : (KunosOffsets.AcIsInPitLane, KunosOffsets.AcFlag);
@@ -390,6 +432,12 @@ public sealed class R3ESourceTests
         Assert.Equal(90f, f.TyreTempFl);
         Assert.Equal(12.5f, f.PosX);
         Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        mem.F32(1440, -9.80665f).F32(1448, 9.80665f).F64(280, 0.25).F32(1456, 33.3f).I32(1536, 5).I32(1540, -1);
+        for (var i = 0; i < 4; i++) mem.F32(1632 + 4 * i, 120f).F32(1712 + 4 * i, 170f).F32(1856 + 16 * i, 250 + i);
+        var x = source.Read()!.Extra!;
+        Assert.Equal((1.0, -1.0, 0.25, 1.0, 33.3), (x["gLat"], x["gLong"], x["yaw"], x["abs"], x["fuel"]));
+        Assert.Equal((120.0, 24.7, 252.0), (x["wheelFR"], x["tyrePressRR"], x["brakeTempRL"]));
+        Assert.DoesNotContain("tc", x.Keys); // the car does not have it
         mem.I32(R3EOffsets.InPitLane, 1).I32(R3EOffsets.FlagYellow, 1);
         f = source.Read()!;
         Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
@@ -429,8 +477,8 @@ public sealed class IRacingSourceTests
     private static Buf Memory()
     {
         // Layout: header (112) | var headers @ 112 | session info @ 4000 | data buffer @ 8000.
-        string[] names = ["Speed", "RPM", "Gear", "Throttle", "Brake", "SteeringWheelAngle", "Lap", "LapDist", "LapLastLapTime", "IsOnTrack", "IsReplayPlaying", "SessionNum", "PlayerCarMyIncidentCount", "OnPitRoad", "SessionFlags"];
-        int[] types = [4, 4, 2, 4, 4, 4, 2, 4, 4, 1, 1, 2, 2, 1, 3];
+        string[] names = ["Speed", "RPM", "Gear", "Throttle", "Brake", "SteeringWheelAngle", "Lap", "LapDist", "LapLastLapTime", "IsOnTrack", "IsReplayPlaying", "SessionNum", "PlayerCarMyIncidentCount", "OnPitRoad", "SessionFlags", "LatAccel", "LongAccel", "YawRate", "BrakeABSactive", "FuelLevel"];
+        int[] types = [4, 4, 2, 4, 4, 4, 2, 4, 4, 1, 1, 2, 2, 1, 3, 4, 4, 4, 1, 4];
         var yaml = Encoding.Latin1.GetBytes(Yaml);
         var m = new Buf(16_000)
             .I32(0, 2).I32(4, 1).I32(8, 60).I32(12, 1).I32(16, yaml.Length).I32(20, 4000)
@@ -468,6 +516,9 @@ public sealed class IRacingSourceTests
         Assert.Equal(-28.65f, f.Steering!.Value, 1);
         Assert.Equal(500, f.SimTick);
         Assert.Equal((false, false), (f.InPit!.Value, f.Caution));
+        mem.F32(8000 + 120, 19.6133f).F32(8000 + 128, -9.80665f).F32(8000 + 136, 0.1f).U8(8000 + 144, 1).F32(8000 + 152, 21.5f);
+        var x = source.Read()!.Extra!;
+        Assert.Equal((2.0, -1.0, 0.1, 1.0, 21.5), (x["gLat"], x["gLong"], x["yaw"], x["abs"], x["fuel"]));
         mem.U8(8000 + 104, 1).I32(8000 + 112, 0x4000 | 0x10000000);
         f = source.Read()!;
         Assert.Equal((true, true), (f.InPit!.Value, f.Caution));
@@ -609,6 +660,49 @@ public sealed class F1ParserTests
         Assert.Equal(95f, f.TyreTempFl);
         // The first car of a 2025 packet is not read with the sizes of 2026.
         Assert.Null(new F1Parser().Accept(Packet(F1Parser.PacketCarTelemetry, 22 * 60 + 3, player: 22), now));
+    }
+
+    /// <summary>Packet sizes of the specifications; the last car of each format.</summary>
+    [Theory]
+    [InlineData(2025, 21, 1349, 1352, 1239, 1041, 60, 60, 55, 40)]
+    [InlineData(2026, 23, 1325, 1448, 1445, 1133, 54, 59, 59, 39)]
+    [InlineData(2024, 21, 1349, 1352, 1239, 953, 60, 60, 55, 40)]
+    public void Extra_channels(int format, int car, int motionSize, int telemetrySize, int statusSize, int damageSize, int motionCar, int telCar, int statusCar, int pressureAt)
+    {
+        var parser = new F1Parser();
+        var now = DateTimeOffset.UtcNow;
+        const int H = F1Parser.HeaderSize;
+        byte[] New(byte id, int size) => Packet(id, size - H, format: (ushort)format, player: (byte)car);
+
+        var motion = New(F1Parser.PacketMotion, motionSize);
+        var m = motion.AsSpan(H + car * motionCar);
+        if (format == 2026) { BinaryPrimitives.WriteInt16LittleEndian(m[36..], 2500); BinaryPrimitives.WriteInt16LittleEndian(m[38..], -4250); }
+        else { BinaryPrimitives.WriteSingleLittleEndian(m[36..], 2.5f); BinaryPrimitives.WriteSingleLittleEndian(m[40..], -4.25f); }
+        parser.Accept(motion, now);
+        var status = New(F1Parser.PacketCarStatus, statusSize);
+        BinaryPrimitives.WriteSingleLittleEndian(status.AsSpan(H + car * statusCar + 5), 50.25f);
+        parser.Accept(status, now);
+        var damage = New(F1Parser.PacketCarDamage, damageSize);
+        var damageCar = (damageSize - H) / (car + 1);
+        for (var i = 0; i < 4; i++) BinaryPrimitives.WriteSingleLittleEndian(damage.AsSpan(H + car * damageCar + 4 * i), 10 + i);
+        parser.Accept(damage, now);
+        var ex = New(F1Parser.PacketMotionEx, 273);
+        for (var i = 0; i < 4; i++) BinaryPrimitives.WriteSingleLittleEndian(ex.AsSpan(H + 48 + 4 * i), 60 + i);
+        BinaryPrimitives.WriteSingleLittleEndian(ex.AsSpan(H + 148), 0.75f);
+        parser.Accept(ex, now);
+        var tel = New(F1Parser.PacketCarTelemetry, telemetrySize);
+        var t = tel.AsSpan(H + car * telCar);
+        for (var i = 0; i < 4; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(t[(22 + 2 * i)..], (ushort)(500 + i));
+            BinaryPrimitives.WriteSingleLittleEndian(t[(pressureAt + 4 * i)..], 22 + i);
+        }
+        var x = parser.Accept(tel, now)!.Extra!;
+        Assert.Equal((2.5, -4.25, 0.75, 50.25), (x["gLat"], x["gLong"], x["yaw"], x["fuelKg"]));
+        // The packets order the wheels RL, RR, FL, FR.
+        Assert.Equal((502.0, 503.0, 500.0, 501.0), (x["brakeTempFL"], x["brakeTempFR"], x["brakeTempRL"], x["brakeTempRR"]));
+        Assert.Equal((24.0, 12.0, 62.0, 61.0), (x["tyrePressFL"], x["tyreWearFL"], x["wheelFL"], x["wheelRR"]));
+        Assert.True(x.Count <= 32);
     }
 
     [Fact]

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clock, displayName, isoDateTime, lapTimePadded, sessionTypeLabel, simulatorName, simulatorShortNames } from "@/lib/format";
 import type { SessionSummary } from "@/types/api";
-import { Badge, cx } from "./ui";
+import { Badge, cx, OpenMark } from "./ui";
 import { useUnits } from "./user-context";
 
 const GAME_COLORS: Record<string, string> = {
@@ -17,7 +17,26 @@ const GAME_COLORS: Record<string, string> = {
   "f1-25": "#ff6b6f",
 };
 
-function GameTag({ code }: { code: string }) {
+/** A bar per lap, clean ones first; only the proportion when there are more than a few. */
+function LapBars({ total, clean }: { total: number; clean: number }) {
+  if (total <= 0) return null;
+  if (total > 6) {
+    return (
+      <span className="inline-flex h-1.5 w-[70px] overflow-hidden rounded-[2px] bg-danger" aria-hidden>
+        <span className="bg-brand" style={{ width: `${(clean / total) * 100}%` }} />
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex gap-[3px]" aria-hidden>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={cx("h-1.5 w-2.5 rounded-[2px]", i < clean ? "bg-brand" : "bg-danger")} />
+      ))}
+    </span>
+  );
+}
+
+export function GameTag({ code }: { code: string }) {
   const color = GAME_COLORS[code] ?? "#a1a1a6";
   // The full name is right next to it.
   return (
@@ -27,16 +46,19 @@ function GameTag({ code }: { code: string }) {
   );
 }
 
-/** Session list: game, track, car, local date/time, duration with lap counts and best lap. Rows open the session. */
-export function SessionTable({ sessions, bare, tags }: { sessions: SessionSummary[]; bare?: boolean; /** Dashboard look: game tag and highlighted best lap. */ tags?: boolean }) {
+/**
+ * Session list: game, track, car, local date/time, duration with lap counts and best lap. Rows open the session.
+ * `detailed` adds the clean and other laps as bars and the open button (sessions page).
+ */
+export function SessionTable({ sessions, detailed }: { sessions: SessionSummary[]; detailed?: boolean }) {
   const router = useRouter();
   const { timeZone } = useUnits();
 
   if (sessions.length === 0) return <p className="px-6 py-10 text-center text-sm text-muted">Nenhuma sessão encontrada.</p>;
 
   return (
-    <div className={cx("overflow-x-auto", !tags && "lg:overflow-x-hidden", !bare && (tags ? "fx-panel rounded-2xl border border-border bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]" : "rounded-[20px] border border-border bg-surface"))}>
-      <table className={cx("fx-table w-full text-left", tags ? "min-w-[900px]" : "min-w-[860px] lg:min-w-0")}>
+    <div className="fx-card overflow-x-auto">
+      <table className="fx-table w-full min-w-[900px] text-left whitespace-nowrap">
         <thead>
           <tr>
             <th>Jogo</th>
@@ -45,7 +67,7 @@ export function SessionTable({ sessions, bare, tags }: { sessions: SessionSummar
             <th>Data e hora</th>
             <th>Duração</th>
             <th className="text-right">Melhor volta</th>
-            {!tags && <th className="w-10" aria-label="Abrir" />}
+            {detailed && <th className="w-10" aria-label="Abrir" />}
           </tr>
         </thead>
         <tbody>
@@ -56,42 +78,39 @@ export function SessionTable({ sessions, bare, tags }: { sessions: SessionSummar
               className="group cursor-pointer transition-colors"
             >
               <td>
-                <div className={cx(tags && "flex items-center gap-2.5")}>
-                  {tags && <GameTag code={s.simulator.code} />}
+                <div className="flex items-center gap-2.5">
+                  <GameTag code={s.simulator.code} />
                   <div>
                     <Link href={`/sessions/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-white">
                       {simulatorName(s.simulator)}
                     </Link>
                     <div className="mt-0.5 flex items-center gap-2 text-[0.805rem] text-muted">
-                      {s.sessionType ? (sessionTypeLabel[s.sessionType] ?? s.sessionType) : tags ? "Sessão" : "sessão"}
+                      {s.sessionType ? (sessionTypeLabel[s.sessionType] ?? s.sessionType) : "Sessão"}
                       {s.status === "active" && <Badge tone="accent">ao vivo</Badge>}
                     </div>
                   </div>
                 </div>
               </td>
-              <td className="font-medium text-white">{displayName(s.track)}</td>
-              <td className={cx("text-white", !tags && "font-medium")}>{displayName(s.car)}</td>
+              <td className="max-w-[260px] min-w-[130px] font-semibold whitespace-normal text-text">{displayName(s.track)}</td>
+              <td className="max-w-[280px] min-w-[140px] whitespace-normal text-text">{displayName(s.car)}</td>
               <td className="tabular font-mono text-[0.805rem] text-muted">{isoDateTime(s.startedAt, timeZone)}</td>
               <td>
                 <p className="tabular font-mono text-[0.805rem] text-white">{clock(s.activeTimeMs)}</p>
-                <p className="mt-0.5 text-[0.805rem] text-muted">
+                <p className="mt-0.5 flex items-center gap-2 text-xs text-faint">
+                  {detailed && <LapBars total={s.lapCount} clean={s.validLapCount} />}
                   {s.lapCount} {s.lapCount === 1 ? "volta" : "voltas"} ({s.validLapCount} {s.validLapCount === 1 ? "limpa" : "limpas"})
                 </p>
               </td>
               <td className="tabular text-right font-mono font-semibold text-[var(--best)]">
-                {!tags ? (
-                  lapTimePadded(s.bestLapMs)
-                ) : s.bestLapMs === null ? (
+                {s.bestLapMs === null ? (
                   <span className="text-faint">—</span>
                 ) : (
-                  <span className="inline-block rounded-md bg-[rgba(196,107,255,0.12)] px-2 py-1 leading-[1.3] font-bold">{lapTimePadded(s.bestLapMs)}</span>
+                  <span className="fx-best">{lapTimePadded(s.bestLapMs)}</span>
                 )}
               </td>
-              {!tags && (
-                <td className="!pr-2 text-muted transition-colors group-hover:text-text">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
+              {detailed && (
+                <td className="text-right">
+                  <OpenMark />
                 </td>
               )}
             </tr>

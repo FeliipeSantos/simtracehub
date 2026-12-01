@@ -153,6 +153,12 @@ export function isoDateTime(iso: string | null | undefined, timeZone = "UTC"): s
   }
 }
 
+/** "29/11 18:15" in the user time zone. */
+export function shortDateTime(iso: string, timeZone = "UTC"): string {
+  const text = isoDateTime(iso, timeZone);
+  return `${text.slice(8, 10)}/${text.slice(5, 7)} ${text.slice(11)}`;
+}
+
 /** Sector time: "32.650" under a minute, "01:49.655" above. */
 export function sectorTime(ms: number | null | undefined): string {
   if (ms === null || ms === undefined) return "—";

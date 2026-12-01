@@ -33,6 +33,14 @@ internal static class R3EOffsets
     public const int SectorTimeCurrentSelf = 1104;  // float[3]
     public const int PrevLapValid = 1180;
     public const int VehicleModelId = 1268;         // vehicle_info (1196) + model_id (72)
+    public const int LocalAngularVelocity = 272;    // r3e_vec3_f64
+    public const int LocalAcceleration = 1440;      // r3e_vec3_f32: +X left, +Y up, +Z back (m/s²)
+    public const int FuelLeft = 1456;               // litres
+    public const int Aids = 1536;                   // r3e_aid_settings: abs, tc… (5 = active now, -1 = N/A)
+    public const int TireRps = 1632;                // rad/s
+    public const int TirePressure = 1712;           // kPa
+    public const int BrakeTemp = 1856;              // r3e_brake_temp[4] (16 bytes each): current_temp first
+    public const int BrakeTempSize = 16;
     public const int CarSpeed = 1392;               // m/s
     public const int EngineRps = 1396;              // rad/s
     public const int Gear = 1408;                   // -2 N/A, -1 R, 0 N
@@ -114,8 +122,21 @@ public sealed class R3ESource(Func<string, IMemoryRegion?>? opener = null, Func<
             TyreTempFr = TyreCenter(m, 1),
             TyreTempRl = TyreCenter(m, 2),
             TyreTempRr = TyreCenter(m, 3),
+            Extra = new Channels()
+                .G(-m.ReadSingle(R3EOffsets.LocalAcceleration) / Channels.Gravity, -m.ReadSingle(R3EOffsets.LocalAcceleration + 8) / Channels.Gravity)
+                .Yaw(m.ReadDouble(R3EOffsets.LocalAngularVelocity + 8))
+                .Abs(Aid(m, 0))
+                .Tc(Aid(m, 1))
+                .Fuel(m.ReadSingle(R3EOffsets.FuelLeft))
+                .WheelSpeed(i => m.ReadSingle(R3EOffsets.TireRps + 4 * i))
+                .BrakeTemp(i => m.ReadSingle(R3EOffsets.BrakeTemp + R3EOffsets.BrakeTempSize * i))
+                // tire_wear is left out: the header does not say whether 1 is new or worn.
+                .TyrePressure(i => m.ReadSingle(R3EOffsets.TirePressure + 4 * i) * Channels.PsiPerKpa)
+                .Values,
         };
     }
+
+    private static double? Aid(IMemoryRegion m, int index) => m.ReadInt32(R3EOffsets.Aids + 4 * index) switch { < 0 => null, 5 => 1, _ => 0 };
 
     private static float? TyreCenter(IMemoryRegion m, int tyre) =>
         SourceUtil.TyreTemp(m.ReadSingle(R3EOffsets.TireTemp + tyre * R3EOffsets.TireTempSize + 4));

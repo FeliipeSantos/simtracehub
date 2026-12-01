@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CornerCharts, CornerLapTable, CornerLines, CornerMap, CornerTable, type CornerLap } from "@/components/corner-analysis";
 import { Panel } from "@/components/lap-analysis";
-import { cx, ErrorState, Loading, Spinner } from "@/components/ui";
+import { Breadcrumb, cx, ErrorState, Loading, PageHeader, Spinner } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
 import { cornerReport, MIN_SPREAD, type CornerReport } from "@/lib/corner-analysis";
@@ -83,20 +82,8 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm leading-[1.6]">
-        <Link
-          href={`/sessions/${id}`}
-          className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[13.6px] text-[0.85rem] font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]"
-        >
-          ← Voltar para sessão
-        </Link>
-        <span className="text-muted">/</span>
-        <span className="text-muted">Análise por curva</span>
-      </div>
-      <h1 className="text-[2rem] leading-[1.2] font-medium text-white">Análise por curva</h1>
-      <p className="mt-1 text-sm leading-[1.6] text-muted">
-        {displayName(s.track)} • {displayName(s.car)} • {simulatorName(s.simulator)}
-      </p>
+      <Breadcrumb href={`/sessions/${id}`} label={displayName(s.track)} crumb="Análise por curva" />
+      <PageHeader tag="Onde o tempo fica" title="Análise por curva" description={`${displayName(s.track)} · ${displayName(s.car)} · ${simulatorName(s.simulator)}`} />
 
       <Panel
         title="Voltas analisadas"
@@ -140,7 +127,7 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
       </Panel>
 
       {!report && pending === 0 && (
-        <p className="mt-4 rounded-xl border border-border bg-surface p-6 text-center text-sm text-muted">
+        <p className="mt-4 rounded-2xl border border-dashed border-border-strong px-6 py-14 text-center text-sm text-muted">
           {laps.length < 2
             ? "Marque pelo menos duas voltas para comparar."
             : "Não foi possível identificar as curvas: a volta de referência não tem distância, velocidade ou curvas suficientes."}
@@ -150,7 +137,7 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
       {report && (
         <>
           <Highlights report={report} laps={laps} worst={worst} onOpen={open} toSpeed={toSpeed} speedUnit={speedUnit} />
-          <div className="grid gap-x-4 xl:grid-cols-[1.5fr_1fr]">
+          <div className="grid gap-x-4 *:min-w-0 xl:grid-cols-[1.5fr_1fr]">
             <Panel
               title="Todas as curvas"
               hint="Cada curva vai do ponto mais rápido antes dela ao ponto mais rápido depois: inclui a frenagem e a saída, e a soma é a volta inteira. Numeração nossa, pode diferir da oficial."
@@ -180,7 +167,7 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
                 </div>
               }
             >
-              <div className={cx("grid gap-4", laps[0].trace.path && "2xl:grid-cols-[3fr_2fr] xl:grid-cols-[1.6fr_1fr]")}>
+              <div className={cx("grid gap-4 *:min-w-0", laps[0].trace.path && "2xl:grid-cols-[3fr_2fr] xl:grid-cols-[1.6fr_1fr]")}>
                 <div className="min-w-0">
                   <CornerLapTable report={report} laps={laps} refIndex={0} zone={zone} selected={selected} onSelect={setSelected} toSpeed={toSpeed} speedUnit={speedUnit} />
                 </div>
@@ -229,9 +216,9 @@ function Highlights({
   const best = laps[0];
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div className="rounded-xl border border-border bg-surface p-4">
-        <p className="text-[0.78rem] font-semibold text-faint">Melhores passagens somadas</p>
-        <p className="tabular mt-2 font-mono text-[1.55rem] leading-[1.1] font-semibold text-white">{report.bestSum === null ? "—" : lapTimePadded(Math.round(report.bestSum * 1000))}</p>
+      <div className="fx-card p-[18px]">
+        <p className="text-xs font-medium text-faint">Melhores passagens somadas</p>
+        <p className="tabular mt-2 font-mono text-2xl leading-[1.2] font-bold text-text">{report.bestSum === null ? "—" : lapTimePadded(Math.round(report.bestSum * 1000))}</p>
         <p className="mt-1 text-sm text-muted">
           Soma da sua melhor passagem em cada curva. Sua melhor volta: {best.label}.
         </p>
@@ -245,9 +232,9 @@ function Highlights({
           s.line && `linha ±${fmt(s.line.mean, 2)} m`,
         ].filter(Boolean);
         return (
-          <button key={i} type="button" onClick={() => onOpen(i)} className="rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:bg-surface-2">
-            <p className="text-[0.78rem] font-semibold text-faint">Perda média na {report.zones[i].label}</p>
-            <p className="tabular mt-2 font-mono text-[1.55rem] leading-[1.1] font-semibold text-white">
+          <button key={i} type="button" onClick={() => onOpen(i)} className="fx-card p-[18px] text-left transition-colors hover:border-border-strong">
+            <p className="text-xs font-medium text-faint">Perda média na {report.zones[i].label}</p>
+            <p className="tabular mt-2 font-mono text-2xl leading-[1.2] font-bold text-text">
               +{fmt(s.loss!, 3)} s
               <span className="ml-2 font-sans text-sm font-normal text-muted">{lossSum > 0 ? `${Math.round((s.loss! / lossSum) * 100)}% do total` : ""}</span>
             </p>

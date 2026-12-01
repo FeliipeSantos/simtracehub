@@ -24,6 +24,8 @@ public sealed class F1Parser
     public const byte PacketParticipants = 4;
     public const byte PacketCarTelemetry = 6;
     public const byte PacketCarStatus = 7;
+    public const byte PacketCarDamage = 10;
+    public const byte PacketMotionEx = 13;
 
     /// <summary>What changes between the formats for the packets read here.</summary>
     public sealed record Layout(int Cars, int Motion, int Participant, int Telemetry, int Status, bool WideIds);
@@ -69,6 +71,11 @@ public sealed class F1Parser
     // Motion (player)
     private float? _x, _y, _z;
 
+    private float? _gLat, _gLong, _yaw, _fuelKg;
+    // RL, RR, FL, FR, as in the packets.
+    private float[]? _wear, _wheelSpeed;
+    private Layout? _layout;
+
     private long _tick;
 
     public DateTimeOffset LastPacketAt { get; private set; } = DateTimeOffset.MinValue;
@@ -82,6 +89,7 @@ public sealed class F1Parser
         if (LayoutOf(format) is not { } layout) return null;
 
         LastFormat = format;
+        _layout = layout;
         LastPacketAt = receivedAt;
 
         var packetId = packet[6];
@@ -117,6 +125,9 @@ public sealed class F1Parser
                 _x = BinaryPrimitives.ReadSingleLittleEndian(motion);
                 _y = BinaryPrimitives.ReadSingleLittleEndian(motion[4..]);
                 _z = BinaryPrimitives.ReadSingleLittleEndian(motion[8..]);
+                // 2026: thousandths of g.
+                _gLat = layout.WideIds ? BinaryPrimitives.ReadInt16LittleEndian(motion[36..]) / 1000f : BinaryPrimitives.ReadSingleLittleEndian(motion[36..]);
+                _gLong = layout.WideIds ? BinaryPrimitives.ReadInt16LittleEndian(motion[38..]) / 1000f : BinaryPrimitives.ReadSingleLittleEndian(motion[40..]);
                 return null;
 
             case PacketParticipants when body.Length >= 1 + (playerIndex + 1) * layout.Participant:
@@ -126,16 +137,37 @@ public sealed class F1Parser
 
             case PacketCarStatus when body.Length >= (playerIndex + 1) * layout.Status:
                 _visualCompound = body[playerIndex * layout.Status + 26];
+                _fuelKg = BinaryPrimitives.ReadSingleLittleEndian(body[(playerIndex * layout.Status + 5)..]);
                 _flag = unchecked((sbyte)body[playerIndex * layout.Status + 28]);
                 return null;
 
             case PacketCarTelemetry when body.Length >= (playerIndex + 1) * layout.Telemetry:
                 return BuildFrame(body.Slice(playerIndex * layout.Telemetry, layout.Telemetry));
 
+            // The size per car differs between 2024 and later; the wear comes first in all of them.
+            case PacketCarDamage when body.Length >= layout.Cars * 16 && body.Length % layout.Cars == 0:
+                _wear = Four(body[(playerIndex * (body.Length / layout.Cars))..]);
+                return null;
+
+            // Player only: suspension (3 × 4 floats), wheel speed, …, angular velocity.
+            case PacketMotionEx when body.Length >= 156:
+                _wheelSpeed = Four(body[48..]);
+                _yaw = BinaryPrimitives.ReadSingleLittleEndian(body[148..]);
+                return null;
+
             default:
                 return null;
         }
     }
+
+    private static float[] Four(ReadOnlySpan<byte> d) =>
+    [
+        BinaryPrimitives.ReadSingleLittleEndian(d), BinaryPrimitives.ReadSingleLittleEndian(d[4..]),
+        BinaryPrimitives.ReadSingleLittleEndian(d[8..]), BinaryPrimitives.ReadSingleLittleEndian(d[12..]),
+    ];
+
+    /// <summary>FL, FR, RL, RR → position in the packets (RL, RR, FL, FR).</summary>
+    private static int At(int wheel) => (wheel + 2) % 4;
 
     private void ReadLapData(ReadOnlySpan<byte> d)
     {
@@ -200,17 +232,36 @@ public sealed class F1Parser
             TyreTempRr = t[31] > 0 ? t[31] : null,
             TyreTempFl = t[32] > 0 ? t[32] : null,
             TyreTempFr = t[33] > 0 ? t[33] : null,
-            Extra = new Dictionary<string, double>
-            {
-                // Normalised -1 (full left) .. 1 (full right); the game does not publish the lock in degrees.
-                ["steerInput"] = Math.Round(BinaryPrimitives.ReadSingleLittleEndian(t[6..]), 4),
-                ["drs"] = t[18],
-            },
+            Extra = Extra(t),
         };
+    }
+
+    private Dictionary<string, double> Extra(ReadOnlySpan<byte> t)
+    {
+        var brakes = new float[4];
+        var pressures = new float[4];
+        // 2026: the engine temperature before the pressures is one byte shorter.
+        var pressureAt = _layout!.WideIds ? 39 : 40;
+        for (var i = 0; i < 4; i++)
+        {
+            brakes[i] = BinaryPrimitives.ReadUInt16LittleEndian(t[(22 + 2 * At(i))..]);
+            pressures[i] = BinaryPrimitives.ReadSingleLittleEndian(t[(pressureAt + 4 * At(i))..]);
+        }
+        // Normalised -1 (full left) .. 1 (full right); the game does not publish the lock in degrees.
+        var c = new Channels().Add("steerInput", BinaryPrimitives.ReadSingleLittleEndian(t[6..]), 4, -2, 2).Add("drs", t[18], 0, 0, 1)
+            .G(_gLat, _gLong)
+            .Yaw(_yaw)
+            .Add("fuelKg", _fuelKg, 2, 0, 1000)
+            .BrakeTemp(i => brakes[i])
+            .TyrePressure(i => pressures[i]);
+        if (_wheelSpeed is { } wheels) c.WheelSpeed(i => wheels[At(i)]);
+        if (_wear is { } wear) c.TyreWear(i => wear[At(i)]);
+        return c.Values;
     }
 
     private void ResetLapState()
     {
+        (_gLat, _gLong, _yaw, _fuelKg, _wear, _wheelSpeed) = (null, null, null, null, null, null);
         _lap = 0;
         _lastLapMs = 0;
         _lapInvalid = false;

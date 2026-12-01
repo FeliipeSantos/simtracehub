@@ -92,6 +92,17 @@ public readonly record struct Gt7Packet
     public float Throttle { get; private init; }
     public float Brake { get; private init; }
     public int CarCode { get; private init; }
+    /// <summary>Rotation around the vertical axis (rad/s).</summary>
+    public float YawRate { get; private init; }
+    /// <summary>Litres; the capacity is 0 in electric cars.</summary>
+    public float Fuel { get; private init; }
+    public float FuelCapacity { get; private init; }
+    /// <summary>rad/s, FL FR RL RR.</summary>
+    public float WheelFl { get; private init; }
+    public float WheelFr { get; private init; }
+    public float WheelRl { get; private init; }
+    public float WheelRr { get; private init; }
+    public bool TcsActive { get; private init; }
     /// <summary>Radians, positive to the left.</summary>
     public float WheelRotation { get; private init; }
     /// <summary>Clock of the lap being driven, -1 when the packet does not have it.</summary>
@@ -130,6 +141,10 @@ public readonly record struct Gt7Packet
             Throttle = d[0x13C] / 255f,
             Brake = d[0x92] / 255f,
             CarCode = (int)U32(d, 0x124),
+            YawRate = F(d, 0x30),
+            Fuel = F(d, 0x44), FuelCapacity = F(d, 0x48),
+            WheelFl = F(d, 0xA4), WheelFr = F(d, 0xA8), WheelRl = F(d, 0xAC), WheelRr = F(d, 0xB0),
+            TcsActive = (flags & (1 << 11)) != 0,
             WheelRotation = F(d, 0x128),
             LapClockMs = d.Length == Size ? (int)U32(d, 0x15C) : -1,
             SurfaceFl = Surface(d, 0), SurfaceFr = Surface(d, 1), SurfaceRl = Surface(d, 2), SurfaceRr = Surface(d, 3),

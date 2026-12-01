@@ -77,7 +77,7 @@ public static class LapTelemetryCodec
             }
             if (any) columns.Add((c.Name, c.Exponent, values));
         }
-        foreach (var (key, values) in ReadExtras(samples)) columns.Add((ExtraPrefix + key, ExtraExponent, values));
+        foreach (var (key, values) in ReadExtras(samples)) columns.Add((ExtraPrefix + key, ExponentFor(values), values));
 
         if (columns.Count > byte.MaxValue) throw new InvalidOperationException("Too many telemetry channels in one lap.");
         w.Byte((byte)columns.Count);
@@ -105,6 +105,22 @@ public static class LapTelemetryCodec
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, level, leaveOpen: true)) gzip.Write(w.Span);
         return output.ToArray();
+    }
+
+    /// <summary>
+    /// The coarsest precision (down to <see cref="ExtraExponent"/>) that keeps every value of an extra channel: a
+    /// temperature in whole degrees does not need three decimals. The exponent travels with the channel.
+    /// </summary>
+    private static sbyte ExponentFor(double?[] values)
+    {
+        for (sbyte exp = 0; exp > ExtraExponent; exp--)
+        {
+            var scale = Math.Pow(10, -exp);
+            var fine = Math.Pow(10, -ExtraExponent) / scale;
+            if (values.All(v => v is not { } d || Math.Round(d * scale, MidpointRounding.AwayFromZero) * fine == Math.Round(d * scale * fine, MidpointRounding.AwayFromZero)))
+                return exp;
+        }
+        return ExtraExponent;
     }
 
     public static List<TelemetrySample> Decode(byte[] data, Guid sessionId)

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LineChart, SERIES_COLORS } from "@/components/charts";
-import { ButtonLink, Card, CardHeader, cx, EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
+import { Breadcrumb, ButtonLink, Card, CardHeader, cx, EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
 import { date, delta, lapTime } from "@/lib/format";
@@ -29,7 +29,7 @@ export function CompareView() {
   if (!valid) {
     return (
       <>
-        <PageHeader title="Comparar voltas" />
+        <PageHeader tag="Volta contra volta" title="Comparar voltas" />
         <EmptyState
           title="Selecione de 2 a 4 voltas"
           description="Escolha as voltas no histórico ou nos detalhes de uma sessão e clique em Comparar. A primeira volta selecionada é a referência."
@@ -44,12 +44,8 @@ export function CompareView() {
 
   return (
     <>
-      <div className="mb-2 text-sm">
-        <Link href="/laps" className="text-muted hover:text-text">
-          ← Histórico de voltas
-        </Link>
-      </div>
-      <PageHeader title="Comparar voltas" description="A primeira volta é a referência para os deltas." />
+      <Breadcrumb href="/laps" label="Histórico de voltas" crumb="Comparar voltas" />
+      <PageHeader tag="Volta contra volta" title="Comparar voltas" description="A primeira volta é a referência para os deltas." />
 
       {loading && !data && <Loading />}
       {error && <ErrorState error={error.status === 404 ? new Error("Uma ou mais voltas não foram encontradas.") : error} onRetry={reload} />}
@@ -57,7 +53,7 @@ export function CompareView() {
       {data && (
         <div className="space-y-6">
           <Card>
-            <div className="-mx-5 overflow-x-auto">
+            <div className="-mx-5 -mt-5 overflow-x-auto sm:-mx-6 sm:-mt-6">
               <table className="fx-table w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="text-left">
@@ -70,7 +66,7 @@ export function CompareView() {
                 </thead>
                 <tbody>
                   {data.laps.map((l, i) => (
-                    <tr key={l.lapId} className="border-b border-border/60 last:border-0">
+                    <tr key={l.lapId} >
                       <td className="px-5 py-2.5">
                         <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ background: SERIES_COLORS[i] }} />
                         <Link href={`/sessions/${l.sessionId}`} className="hover:text-accent">

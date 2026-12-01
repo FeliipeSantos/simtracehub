@@ -118,6 +118,12 @@ public sealed partial class IRacingSource(Func<string, IMemoryRegion?>? opener =
             Gear = Int(m, buffer, "Gear") is { } g ? (short)Math.Clamp(g, -1, 15) : null,
             // iRacing reports the steering wheel angle in radians (positive = left).
             Steering = steerRad is { } s ? -s * 180f / MathF.PI : null,
+            Extra = new Channels()
+                .G(Float(m, buffer, "LatAccel") / Channels.Gravity, Float(m, buffer, "LongAccel") / Channels.Gravity)
+                .Yaw(Float(m, buffer, "YawRate"))
+                .Abs(Bool(m, buffer, "BrakeABSactive") switch { true => 1, false => 0, null => null })
+                .Fuel(Float(m, buffer, "FuelLevel"))
+                .Values,
         };
     }
 

@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { ErrorState, Skeleton } from "@/components/ui";
+import { Breadcrumb, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { displayName, isoDateTime, lapTimePadded } from "@/lib/format";
+import { displayName, isoDateTime } from "@/lib/format";
 import type { LeaderboardCars } from "@/types/api";
-import { BackBar, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, parseMode, PERSONAL_GREEN, qs, trackTime } from "../shared";
+import { BestTime, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, parseMode, qs, trackTime } from "../shared";
 
 /** Second level: best lap per car on a track. */
 export function LeaderboardTrackView() {
@@ -22,7 +22,7 @@ export function LeaderboardTrackView() {
   if (data.error) {
     return data.error.status === 404 ? <ErrorState error={new Error("Pista não encontrada.")} /> : <ErrorState error={data.error} onRetry={data.reload} />;
   }
-  if (!data.data) return <Skeleton className="h-64 rounded-[20px]" />;
+  if (!data.data) return <Skeleton className="h-64 rounded-2xl" />;
 
   const d = data.data;
   const trackName = displayName(d.track);
@@ -30,7 +30,7 @@ export function LeaderboardTrackView() {
 
   return (
     <>
-      <BackBar href={`/leaderboards?${qs({ tab: mode, game: gameCode })}`} label="Voltar para pistas" crumb={trackName} />
+      <Breadcrumb href={`/leaderboards?${qs({ tab: mode, game: gameCode })}`} label="Pistas" crumb={trackName} />
       <LeaderboardHeader
         tag="Classificações da pista"
         title={trackName}
@@ -49,7 +49,7 @@ export function LeaderboardTrackView() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-border bg-surface">
+        <div className="overflow-x-auto fx-card">
           <table className="fx-table w-full whitespace-nowrap text-left">
             <thead>
               <tr>
@@ -77,9 +77,7 @@ export function LeaderboardTrackView() {
                 >
                   <td className="max-w-[360px] truncate font-semibold text-white">{displayName(r.car)}</td>
                   <td>
-                    <span className="tabular font-mono font-semibold" style={{ color: mode === "personal" ? PERSONAL_GREEN : "var(--best)" }}>
-                      {lapTimePadded(r.bestLapMs)}
-                    </span>
+                    <BestTime ms={r.bestLapMs} />
                   </td>
                   {mode === "personal" ? (
                     <>

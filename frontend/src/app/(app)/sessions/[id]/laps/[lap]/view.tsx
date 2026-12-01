@@ -28,7 +28,11 @@ const TYRES = [
   { channel: "tyreRR", name: "TD", short: "RR", color: "#e5484d", title: "Traseiro direito" },
 ] as const;
 
-type ChartId = "delta" | "speed" | "pedals" | "engine" | "steer" | "tyres";
+const WHEELS = TYRES.map((t) => t.short);
+
+type ChartId = "delta" | "speed" | "pedals" | "engine" | "steer" | "tyres" | "g" | "aids" | "brakes" | "pressure" | "wear" | "fuel";
+/** Off until the driver turns them on: they change slowly and would push the main charts down. */
+const START_HIDDEN: ChartId[] = ["brakes", "pressure", "wear", "fuel"];
 const CHART_NAMES: Record<ChartId, string> = {
   delta: "Delta de tempo",
   speed: "Velocidade",
@@ -36,6 +40,12 @@ const CHART_NAMES: Record<ChartId, string> = {
   engine: "Marcha e RPM",
   steer: "Volante",
   tyres: "Temperatura dos pneus",
+  g: "Forças G",
+  aids: "ABS e controle de tração",
+  brakes: "Temperatura dos freios",
+  pressure: "Pressão dos pneus",
+  wear: "Desgaste dos pneus",
+  fuel: "Combustível",
 };
 
 /** Remounts per lap so state (added laps, zoom) never leaks between laps. */
@@ -59,7 +69,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   const [refKey, setRefKey] = useState(lapKey(mainRef));
   const [zoom, setZoom] = useState<Domain | null>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const [hidden, setHidden] = useState<ChartId[]>([]);
+  const [hidden, setHidden] = useState<ChartId[]>(START_HIDDEN);
   const [notice, setNotice] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   // Laps added from other sessions (lap + session), keyed like the refs.
@@ -183,8 +193,8 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
     return (
       <>
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm leading-[1.6]">
-          <Link href={`/sessions/${sessionId}`} className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[13.6px] text-[0.85rem] font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]">
-            ← Voltar para sessão
+          <Link href={`/sessions/${sessionId}`} className="inline-flex min-h-9 items-center text-[13px] text-muted transition-colors hover:text-text">
+            ← Sessão
           </Link>
           <span className="mx-1 text-muted">/</span>
           <span className="font-semibold text-white">Volta {lapNumber}</span>
@@ -210,6 +220,16 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   const axis = shown[0]?.trace.axis ?? "distance";
   const steerUnit = shown[0]?.trace.steerUnit ?? "%";
   const toSpeed = units === "imperial" ? (v: number) => v * 0.621371 : undefined;
+
+  /** One line per wheel, on one scale, with the colours of the tyre chart. */
+  const wheelChart = (id: ChartId, title: string, channel: "brakeTemp" | "press" | "wear", unit: string, decimals: number, minSpan: number) => ({
+    id,
+    title,
+    legend: TYRES.map((t) => <SeriesChip key={t.name} label={t.name} color={t.color} title={t.title} />),
+    legendLayout: "grouped" as const,
+    height: 100,
+    series: TYRES.map((t, i): ChartSeries => ({ channel: `${channel}${WHEELS[i]}` as ChartSeries["channel"], name: t.short, unit, decimals, color: t.color, scaleGroup: id, minSpan })),
+  });
 
   const charts: { id: ChartId; title: string; legend?: ReactNode; legendLayout?: "inline" | "grouped"; height?: number; series: ChartSeries[] }[] = [
     {
@@ -260,6 +280,37 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
       // One scale for the four tyres (fitted to the data, at least 4 °C tall so noise is not blown up), extra laps dashed.
       series: TYRES.map((t) => ({ channel: t.channel, name: t.short, unit: "°C", decimals: 1, color: t.color, scaleGroup: "tyres", minSpan: 4 })),
     },
+    {
+      id: "g",
+      title: "Forças G",
+      legend: (
+        <>
+          <LegendKey label="Lateral, + à direita (contínua)" /> • <LegendKey label="Longitudinal, + acelerando (tracejada)" dashed />
+        </>
+      ),
+      series: [
+        { channel: "gLat", name: "Lat", unit: " g", decimals: 2, scaleGroup: "g" },
+        { channel: "gLong", name: "Long", unit: " g", decimals: 2, dashed: true, scaleGroup: "g" },
+      ],
+    },
+    {
+      id: "aids",
+      title: "Intervenção do ABS e do controle de tração (%)",
+      legend: (
+        <>
+          <LegendKey label="ABS (contínua)" /> • <LegendKey label="TC (tracejada)" dashed />
+        </>
+      ),
+      height: 80,
+      series: [
+        { channel: "abs", name: "ABS", unit: "%", domain: [-3, 103] },
+        { channel: "tc", name: "TC", unit: "%", domain: [-3, 103], dashed: true },
+      ],
+    },
+    wheelChart("brakes", "Temperatura dos freios (°C)", "brakeTemp", "°C", 0, 40),
+    wheelChart("pressure", "Pressão dos pneus (psi)", "press", "", 1, 1),
+    wheelChart("wear", "Desgaste dos pneus (%)", "wear", "%", 1, 2),
+    { id: "fuel", title: `Combustível (${shown[0]?.trace.fuelUnit ?? "L"})`, height: 80, series: [{ channel: "fuel", name: "", unit: ` ${shown[0]?.trace.fuelUnit ?? "L"}`, decimals: 2, minSpan: 1 }] },
   ];
   const hasData = (c: (typeof charts)[number]) =>
     shown.some((l) => c.series.some((x) => l.trace.channels[x.channel]?.some((v) => v !== null && Number.isFinite(v))));
@@ -334,8 +385,8 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm leading-[1.6]">
-        <Link href={`/sessions/${sessionId}`} className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[13.6px] font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)] text-[0.85rem]">
-          ← Voltar para sessão
+        <Link href={`/sessions/${sessionId}`} className="inline-flex min-h-9 items-center text-[13px] text-muted transition-colors hover:text-text">
+          ← Sessão
         </Link>
         <span className="mx-1 text-muted">/</span>
         <span className="font-semibold text-white">{displayName(s.track)}</span>
@@ -346,9 +397,9 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
         </Link>
       </div>
 
-      <section className="rounded-xl border border-border bg-surface p-4">
+      <section className="fx-card p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="flex items-center gap-2 text-base leading-[1.2] font-medium text-white">
+          <h1 className="flex items-center gap-2 text-base leading-[1.2] font-bold text-text">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
@@ -456,7 +507,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
       </section>
 
       <SplitPanels>
-        <section className="@container min-w-0 rounded-xl border border-border bg-surface px-5 pt-[17px] pb-5">
+        <section className="@container min-w-0 fx-card px-5 pt-[17px] pb-5">
           <div className="sticky top-0 z-20 mb-4 flex flex-wrap items-center gap-2 bg-surface py-2">
             <ToolButton iconSize={15} icon={<path d="M12 5v14M5 12h14" />} onClick={() => setAdding(true)}>
               Adicionar volta
@@ -563,10 +614,10 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
           )}
         </section>
 
-        <section className="flex h-full min-h-[420px] flex-col rounded-xl border border-border bg-surface p-5">
+        <section className="flex h-full min-h-[420px] flex-col fx-card p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="truncate text-base leading-[1.2] font-medium text-white">Traçado da pista</h2>
+              <h2 className="truncate text-base leading-[1.2] font-bold text-text">Traçado da pista</h2>
               <p className="truncate text-sm leading-[1.6rem] text-muted">Trajeto gravado pelo jogo</p>
             </div>
             {limitsState && !limitsState.available && (
@@ -678,7 +729,7 @@ const STAGE_TEXT: Record<LoadProgress["stage"], string> = {
 function TelemetryLoading({ progress }: { progress?: LoadProgress }) {
   const ratio = progress?.ratio ?? 0;
   return (
-    <section className="rounded-xl border border-border bg-surface px-6 py-12" role="status" aria-live="polite">
+    <section className="fx-card px-6 py-12" role="status" aria-live="polite">
       <div className="mx-auto flex max-w-[360px] flex-col items-center text-center">
         <div className="relative mb-6 h-[92px] w-[92px]">
           <svg viewBox="0 0 92 92" className="absolute inset-0 h-full w-full animate-spin [animation-duration:2.4s]" aria-hidden>

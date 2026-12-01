@@ -209,6 +209,20 @@ internal static class KunosOffsets
     public static readonly int PSpeedKmh = Ph(nameof(KunosPhysics.speedKmh));
     public static readonly int PTyreCoreTemp = Ph(nameof(KunosPhysics.tyreCoreTemperature));
     public static readonly int PTyresOut = Ph(nameof(KunosPhysics.numberOfTyresOut));
+    public static readonly int PFuel = Ph(nameof(KunosPhysics.fuel));
+    public static readonly int PAccG = Ph(nameof(KunosPhysics.accG));
+    public static readonly int PPressure = Ph(nameof(KunosPhysics.wheelsPressure));
+    public static readonly int PWheelSpeed = Ph(nameof(KunosPhysics.wheelAngularSpeed));
+    public static readonly int PTyreWear = Ph(nameof(KunosPhysics.tyreWear));
+    public static readonly int PTc = Ph(nameof(KunosPhysics.tc));
+    public static readonly int PAbs = Ph(nameof(KunosPhysics.abs));
+    /// <summary>localAngularVel[3] follows roadTemp: pitch, yaw, roll.</summary>
+    public static readonly int PLocalAngularVelocity = Ph(nameof(KunosPhysics.roadTemp)) + 4;
+    /// <summary>
+    /// After localAngularVel: finalFF, performanceMeter, engineBrake, ersRecoveryLevel, ersPowerLevel, ersHeatCharging,
+    /// ersIsCharging, kersCurrentKJ, drsAvailable, drsEnabled.
+    /// </summary>
+    public static readonly int PBrakeTemp = Ph(nameof(KunosPhysics.roadTemp)) + 4 + 12 + 10 * 4;
     public static readonly int PAirTemp = Ph(nameof(KunosPhysics.airTemp));
     public static readonly int PRoadTemp = Ph(nameof(KunosPhysics.roadTemp));
 

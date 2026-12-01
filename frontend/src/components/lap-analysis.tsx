@@ -13,10 +13,10 @@ const deltaColor = (v: number) => (v > 0.0005 ? "text-danger" : v < -0.0005 ? "t
 
 export function Panel({ title, hint, children, actions }: { title: string; hint?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="mt-4 rounded-xl border border-border bg-surface p-5">
+    <section className="fx-card mt-4 p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base leading-[1.2] font-medium text-white">{title}</h2>
+          <h2 className="text-lg leading-[1.25] font-bold text-text">{title}</h2>
           {hint && <p className="mt-1 text-sm leading-[1.5] text-muted">{hint}</p>}
         </div>
         {actions}
@@ -250,7 +250,7 @@ export function SegmentTable({
     }),
   );
   return (
-    <div className="max-h-[520px] overflow-auto rounded-[14px] border border-border">
+    <div className="max-h-[520px] overflow-auto rounded-xl border border-border">
       <table className="fx-table fx-table-compact w-full whitespace-nowrap text-left">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr>

@@ -111,7 +111,7 @@ export function TroubleshootingFaq() {
       {ITEMS.map((item, i) => {
         const isOpen = open === i;
         return (
-          <div key={item.q} className="mb-4 overflow-hidden rounded-[14px] border border-[rgba(237,237,237,0.08)] bg-[#19191b]">
+          <div key={item.q} className="fx-card mb-2.5 overflow-hidden">
             <h3>
               <button
                 type="button"
