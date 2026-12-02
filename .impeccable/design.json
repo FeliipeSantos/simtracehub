@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T12:14:44.309Z",
+  "generatedAt": "2026-12-02T12:36:27.395Z",
   "title": "Design System: SimTraceHub",
   "extensions": {
     "colorMeta": {
@@ -106,16 +106,16 @@
       "vermelho-alerta": {
         "role": "tertiary",
         "displayName": "Vermelho Alerta",
-        "oklch": "oklch(62.6% 0.193 23.0)",
+        "oklch": "oklch(66.4% 0.177 21.2)",
         "tonalRamp": [
-          "oklch(15% 0.101 23.0)",
-          "oklch(25% 0.157 23.0)",
-          "oklch(36% 0.193 23.0)",
-          "oklch(48% 0.193 23.0)",
-          "oklch(60% 0.193 23.0)",
-          "oklch(72% 0.171 23.0)",
-          "oklch(84% 0.107 23.0)",
-          "oklch(95% 0.035 23.0)"
+          "oklch(15% 0.092 21.2)",
+          "oklch(25% 0.144 21.2)",
+          "oklch(36% 0.177 21.2)",
+          "oklch(48% 0.177 21.2)",
+          "oklch(60% 0.177 21.2)",
+          "oklch(72% 0.157 21.2)",
+          "oklch(84% 0.098 21.2)",
+          "oklch(95% 0.032 21.2)"
         ]
       },
       "verde-limpa": {
@@ -256,16 +256,16 @@
       "cinza-apagado": {
         "role": "neutral",
         "displayName": "Cinza Apagado",
-        "oklch": "oklch(61.9% 0.009 286.1)",
+        "oklch": "oklch(64.9% 0.009 286.2)",
         "tonalRamp": [
-          "oklch(15% 0.005 286.1)",
-          "oklch(25% 0.007 286.1)",
-          "oklch(36% 0.009 286.1)",
-          "oklch(48% 0.009 286.1)",
-          "oklch(60% 0.009 286.1)",
-          "oklch(72% 0.008 286.1)",
-          "oklch(84% 0.005 286.1)",
-          "oklch(95% 0.002 286.1)"
+          "oklch(15% 0.005 286.2)",
+          "oklch(25% 0.007 286.2)",
+          "oklch(36% 0.009 286.2)",
+          "oklch(48% 0.009 286.2)",
+          "oklch(60% 0.009 286.2)",
+          "oklch(72% 0.008 286.2)",
+          "oklch(84% 0.005 286.2)",
+          "oklch(95% 0.002 286.2)"
         ]
       },
       "fio": {
@@ -405,7 +405,7 @@
       "refersTo": "input",
       "description": "Campo com rótulo em cima.",
       "html": "<label class=\"ds-field\"><span>Nome de exibição</span><input placeholder=\"Seu nome\"></label>",
-      "css": ".ds-field{display:block;width:320px;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-field span{display:block;margin-bottom:6px;font-size:14px;color:var(--text-muted,#a1a1a6)}.ds-field input{box-sizing:border-box;width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:10px;background:rgba(237,237,237,.03);color:var(--text,#ededed);font-size:16px;outline:none;transition:border-color .15s}.ds-field input::placeholder{color:var(--text-faint,#85858b)}.ds-field input:focus{border-color:var(--accent,#ededed)}"
+      "css": ".ds-field{display:block;width:320px;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-field span{display:block;margin-bottom:6px;font-size:14px;color:var(--text-muted,#a1a1a6)}.ds-field input{box-sizing:border-box;width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:10px;background:rgba(237,237,237,.03);color:var(--text,#ededed);font-size:16px;outline:none;transition:border-color .15s}.ds-field input::placeholder{color:var(--text-faint,#8e8e94)}.ds-field input:focus{border-color:var(--accent,#ededed)}"
     },
     {
       "name": "Abas",
@@ -413,7 +413,7 @@
       "refersTo": "tab",
       "description": "Grupo de opções com uma ativa (jogos, modos).",
       "html": "<div class=\"ds-seg\"><a class=\"ds-tab\" data-on=\"true\">ACC</a><a class=\"ds-tab\">F1 25 / 26</a><a class=\"ds-tab\">GT7</a></div>",
-      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--surface,#19191b);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-tab{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:10px;color:var(--text-faint,#85858b);font-size:14px;font-weight:600;cursor:pointer;transition:color .15s,background-color .15s}.ds-tab:hover{color:var(--text,#ededed)}.ds-tab[data-on=\"true\"]{border-color:var(--border-strong,rgba(237,237,237,.16));background:rgba(237,237,237,.08);color:var(--text,#ededed)}"
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--surface,#19191b);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-tab{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:10px;color:var(--text-faint,#8e8e94);font-size:14px;font-weight:600;cursor:pointer;transition:color .15s,background-color .15s}.ds-tab:hover{color:var(--text,#ededed)}.ds-tab[data-on=\"true\"]{border-color:var(--border-strong,rgba(237,237,237,.16));background:rgba(237,237,237,.08);color:var(--text,#ededed)}"
     },
     {
       "name": "Item de menu",
@@ -429,14 +429,14 @@
       "refersTo": "card",
       "description": "Cartão com título e um inserto de número.",
       "html": "<section class=\"ds-card\"><h2>Melhor volta</h2><div class=\"ds-inset\"><p class=\"ds-label\">Recorde pessoal</p><p class=\"ds-best\">01:46.309</p></div></section>",
-      "css": ".ds-card{max-width:360px;padding:24px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:16px;background:var(--surface,#19191b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.4),0 6px 16px -6px rgba(0,0,0,.55);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed)}.ds-card h2{margin:0 0 20px;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.25}.ds-inset{padding:14px 16px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--bg,#141415)}.ds-label{margin:0 0 6px;font-size:12px;color:var(--text-faint,#85858b)}.ds-best{display:inline-block;margin:0;padding:4px 8px;border-radius:6px;background:rgba(196,107,255,.12);color:var(--best,#c46bff);font:700 24px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums}"
+      "css": ".ds-card{max-width:360px;padding:24px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:16px;background:var(--surface,#19191b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.4),0 6px 16px -6px rgba(0,0,0,.55);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed)}.ds-card h2{margin:0 0 20px;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.25}.ds-inset{padding:14px 16px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--bg,#141415)}.ds-label{margin:0 0 6px;font-size:12px;color:var(--text-faint,#8e8e94)}.ds-best{display:inline-block;margin:0;padding:4px 8px;border-radius:6px;background:rgba(196,107,255,.12);color:var(--best,#c46bff);font:700 24px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums}"
     },
     {
       "name": "Tabela de dados",
       "kind": "custom",
       "description": "Sessões, voltas e classificações; linha clicável com o botão ›.",
       "html": "<table class=\"ds-table\"><thead><tr><th>Pista</th><th class=\"r\">Recorde pessoal</th><th></th></tr></thead><tbody><tr><td><b>Monza</b></td><td class=\"r\"><span class=\"ds-mono\">01:46.309</span></td><td class=\"r\"><span class=\"ds-open\">›</span></td></tr><tr><td><b>Spa</b></td><td class=\"r\"><span class=\"ds-mono\">02:24.987</span></td><td class=\"r\"><span class=\"ds-open\">›</span></td></tr></tbody></table>",
-      "css": ".ds-table{width:420px;border-collapse:collapse;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed);background:var(--surface,#19191b)}.ds-table th{padding:14px 16px;font-size:12px;font-weight:500;color:var(--text-faint,#85858b);text-align:left}.ds-table td{padding:16.8px 16px;font-size:14px;border-top:1px solid var(--border,rgba(237,237,237,.08))}.ds-table tbody tr:hover td{background:rgba(237,237,237,.025)}.ds-table .r{text-align:right}.ds-mono{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums;color:var(--text-muted,#a1a1a6)}.ds-open{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:8px}"
+      "css": ".ds-table{width:420px;border-collapse:collapse;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed);background:var(--surface,#19191b)}.ds-table th{padding:14px 16px;font-size:12px;font-weight:500;color:var(--text-faint,#8e8e94);text-align:left}.ds-table td{padding:16.8px 16px;font-size:14px;border-top:1px solid var(--border,rgba(237,237,237,.08))}.ds-table tbody tr:hover td{background:rgba(237,237,237,.025)}.ds-table .r{text-align:right}.ds-mono{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums;color:var(--text-muted,#a1a1a6)}.ds-open{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:8px}"
     },
     {
       "name": "Etiqueta e título de página",
@@ -482,7 +482,7 @@
     "dos": [
       "**Do** usar `var(--brand)` (e `color-mix` para transparências) em toda marca de destaque, para respeitar a cor que o piloto escolheu.",
       "**Do** mostrar tempos, diferenças e velocidades em monoespaçada com algarismos tabulares.",
-      "**Do** reservar o roxo (#c46bff) para melhor tempo e recorde, o âmbar (#f5a524) para a volta principal e o vermelho (#e5484d) para problema.",
+      "**Do** reservar o roxo (#c46bff) para melhor tempo e recorde, o âmbar (#f5a524) para a volta principal e o vermelho (#ec5d62) para problema.",
       "**Do** agrupar cada assunto num cartão (Painel, 16 px, borda Fio) e os números dentro dele em insertos (Asfalto, 12 px).",
       "**Do** deixar a página ocupar toda a largura na área logada e a tabela rolar dentro do cartão.",
       "**Do** manter o botão principal em Giz com texto escuro, um por área."

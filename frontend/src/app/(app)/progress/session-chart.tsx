@@ -56,7 +56,7 @@ export function SessionChart({
 
   return (
     <div ref={box} className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="img" aria-label={series.map((s) => s.name).join(" e ")} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="group" aria-label={series.map((s) => s.name).join(" e ")} onMouseLeave={() => setHover(null)}>
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeDasharray="3 5" />
@@ -108,9 +108,25 @@ export function SessionChart({
             width={n === 1 ? W - pad.l - pad.r : (W - pad.l - pad.r) / (n - 1)}
             height={H}
             fill="transparent"
-            className="cursor-pointer"
+            className="cursor-pointer outline-none focus-visible:fill-[rgba(237,237,237,0.07)]"
+            tabIndex={i === (hover ?? n - 1) ? 0 : -1}
+            role="link"
+            aria-label={`Abrir a sessão de ${isoDateTime(s.startedAt, timeZone)}: ${series
+              .map((se, k) => `${se.name} ${values[k][i] === null ? "sem dado" : format(values[k][i]!)}`)
+              .join(", ")}`}
             onMouseEnter={() => setHover(i)}
+            onFocus={() => setHover(i)}
+            onBlur={() => setHover(null)}
             onClick={() => router.push(`/sessions/${s.sessionId}`)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") return router.push(`/sessions/${s.sessionId}`);
+              // One Tab stop per chart; the arrows go from session to session.
+              const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
+              if (to === null || to < 0 || to >= n) return;
+              e.preventDefault();
+              setHover(to);
+              (e.currentTarget.parentNode?.querySelectorAll<SVGRectElement>("rect[role=link]")[to])?.focus();
+            }}
           />
         ))}
       </svg>

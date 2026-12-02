@@ -10,6 +10,7 @@ import { isoDateTime } from "@/lib/format";
 import { lapKey, useLapTraces, type LapTrace } from "@/lib/lap-trace";
 import type { ProgressSession } from "@/types/api";
 import { SessionChart } from "./session-chart";
+import { scrollMotion } from "@/lib/motion";
 
 /** Laps loaded at most: the first session and the most recent ones. */
 const MAX_SESSIONS = 12;
@@ -114,7 +115,7 @@ export function CornerEvolution({ sessions }: { sessions: ProgressSession[]; sim
 
   function open(i: number) {
     setPick(i);
-    document.getElementById("corner-evolution-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("corner-evolution-detail")?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
   }
 
   return (
@@ -189,9 +190,9 @@ export function CornerEvolution({ sessions }: { sessions: ProgressSession[]; sim
                   </thead>
                   <tbody>
                     {rows.map((r) => (
-                      <tr key={r.label} onClick={() => open(r.zone)} className={cx("cursor-pointer", zone === r.zone && "bg-[rgba(237,237,237,0.06)]")}>
+                      <tr key={r.label} className={cx("relative", zone === r.zone && "bg-[rgba(237,237,237,0.06)]")}>
                         <td>
-                          <button type="button" className="font-semibold text-white" aria-pressed={zone === r.zone}>
+                          <button type="button" onClick={() => open(r.zone)} className="fx-row-link cursor-pointer font-semibold text-text" aria-pressed={zone === r.zone}>
                             {r.label}
                           </button>
                         </td>

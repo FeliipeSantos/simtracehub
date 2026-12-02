@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ButtonLink, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
@@ -13,7 +13,6 @@ import { BestTime, Chevron, Diff, DriverName, EmptyCard, GAMES, LeaderboardHeade
 /** First level: best lap per track of a game, personal or overall. */
 export function LeaderboardsView() {
   const params = useSearchParams();
-  const router = useRouter();
   const { timeZone } = useUnits();
   const mode = parseMode(params.get("tab"));
   // Without a game in the URL, open the game of the most recent session (else the first tab).
@@ -44,7 +43,7 @@ export function LeaderboardsView() {
             </Link>
           ))}
         </div>
-        <div className="relative w-[280px] max-w-full">
+        <div className="relative w-full sm:w-[280px]">
           <svg width="16" height="16" viewBox="0 0 16 16" className="absolute top-3.5 left-3 text-faint" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
             <circle cx="7" cy="7" r="4.5" />
             <path d="M10.5 10.5 14 14" />
@@ -55,7 +54,7 @@ export function LeaderboardsView() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar pistas"
             aria-label="Buscar pistas"
-            className="h-11 w-full rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] pr-3 pl-9 text-sm text-text outline-none placeholder:text-faint focus:border-brand"
+            className="h-11 w-full rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] pr-3 pl-9 text-sm text-text outline-none placeholder:text-faint focus:border-accent"
           />
         </div>
       </div>
@@ -90,19 +89,20 @@ export function LeaderboardsView() {
                   {mode === "personal" && <th>Diferença</th>}
                   <th>Carro mais rápido</th>
                   {mode === "overall" && <th>Piloto mais rápido</th>}
-                  <th>Data</th>
+                  <th>Data e hora</th>
                   <th className="w-10" aria-label="Abrir" />
                 </tr>
               </thead>
               <tbody>
                 {items.map((r) => (
-                  <tr
-                    key={r.track.id}
-                    className="group cursor-pointer"
-                    onClick={() => router.push(`/leaderboards/track?${qs({ tab: mode, game, track: r.track.id })}`)}
-                  >
+                  <tr key={r.track.id} className="group relative">
                     <td className="max-w-[340px]">
-                      <div className="truncate text-[15px] font-semibold text-text">{displayName(r.track)}</div>
+                      <Link
+                        href={`/leaderboards/track?${qs({ tab: mode, game, track: r.track.id })}`}
+                        className="block truncate text-[15px] font-semibold text-text fx-row-link"
+                      >
+                        {displayName(r.track)}
+                      </Link>
                       {mode === "personal" && r.trackTimeMs !== null && (
                         <div className="mt-0.5 text-xs text-faint">
                           Tempo de pista <span className="tabular font-mono text-text">{trackTime(r.trackTimeMs)}</span>
@@ -117,7 +117,7 @@ export function LeaderboardsView() {
                         <Diff ms={r.diffMs} pct={r.diffPct} />
                       </td>
                     )}
-                    <td className="max-w-[300px] truncate font-medium text-white">{displayName(r.car)}</td>
+                    <td className="max-w-[300px] truncate font-medium text-text">{displayName(r.car)}</td>
                     {mode === "overall" && (
                       <td className="max-w-[240px]">
                         <DriverName name={r.driver} mine={r.isMine} />

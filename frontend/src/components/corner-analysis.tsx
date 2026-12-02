@@ -21,7 +21,7 @@ const signed = (v: number, decimals: number) => {
 /** Colour from grey to amber to red, by the share of the largest value. */
 export function heat(share: number): string {
   const s = Math.min(1, Math.max(0, share));
-  return s < 0.5 ? `color-mix(in srgb, #f5a524 ${Math.round(s * 200)}%, #5b5b62)` : `color-mix(in srgb, #e5484d ${Math.round((s - 0.5) * 200)}%, #f5a524)`;
+  return s < 0.5 ? `color-mix(in srgb, #f5a524 ${Math.round(s * 200)}%, #5b5b62)` : `color-mix(in srgb, var(--danger) ${Math.round((s - 0.5) * 200)}%, #f5a524)`;
 }
 
 // ---------------------------------------------------------------- table
@@ -67,13 +67,13 @@ export function CornerTable({
         <thead>
           <tr>
             <th>
-              <button type="button" onClick={() => setSort(null)} className={cx(!by && "text-white")} title="Na ordem da pista">
+              <button type="button" onClick={() => setSort(null)} className={cx(!by && "text-text")} title="Na ordem da pista">
                 Curva
               </button>
             </th>
             {shown.map((c) => (
               <th key={c.id} className="text-right" aria-sort={by?.id === c.id ? "descending" : undefined}>
-                <button type="button" onClick={() => setSort(sort === c.id ? null : c.id)} title={`${c.hint}. Clique para ordenar.`} className={cx(by?.id === c.id && "text-white")}>
+                <button type="button" onClick={() => setSort(sort === c.id ? null : c.id)} title={`${c.hint}. Clique para ordenar.`} className={cx(by?.id === c.id && "text-text")}>
                   {c.title}
                   {by?.id === c.id && " ↓"}
                 </button>
@@ -83,9 +83,9 @@ export function CornerTable({
         </thead>
         <tbody>
           {order.map((i) => (
-            <tr key={report.zones[i].label} onClick={() => onSelect(i)} className={cx("cursor-pointer", active === i && "bg-[rgba(237,237,237,0.06)]")}>
+            <tr key={report.zones[i].label} className={cx("relative", active === i && "bg-[rgba(237,237,237,0.06)]")}>
               <td>
-                <button type="button" className="font-semibold text-white" aria-pressed={active === i}>
+                <button type="button" onClick={() => onSelect(i)} className="fx-row-link cursor-pointer font-semibold text-text" aria-pressed={active === i}>
                   {report.zones[i].label}
                 </button>
               </td>
@@ -204,7 +204,7 @@ export function CornerMap({ report, reference, active, onSelect }: { report: Cor
           return (
             <g key={z.label} onClick={() => onSelect(i)} className="cursor-pointer">
               <title>{`${z.label}${v === null ? "" : `: ${num(v, 2)}${unitLabel}`}`}</title>
-              <circle cx={mid.a} cy={mid.b} r={24 * unit} fill={active === i ? "#ededed" : "#19191b"} stroke={active === i ? "#ededed" : "#85858b"} strokeWidth={2 * unit} />
+              <circle cx={mid.a} cy={mid.b} r={24 * unit} fill={active === i ? "#ededed" : "#19191b"} stroke={active === i ? "#ededed" : "var(--text-faint)"} strokeWidth={2 * unit} />
               <text x={mid.a} y={mid.b} fontSize={22 * unit} fontWeight={600} textAnchor="middle" dominantBaseline="central" fill={active === i ? "#111" : "#ededed"}>
                 {z.label}
               </text>
@@ -256,7 +256,7 @@ export function CornerLines({ report, laps, refIndex, zone, selected, hover }: {
         const r = (rank(i) ? 9 : 5) * unit;
         return (
           <g key={laps[i].key} opacity={rank(i) ? 1 : 0.6}>
-            {b && <circle cx={b.a} cy={b.b} r={r} fill="#e5484d" />}
+            {b && <circle cx={b.a} cy={b.b} r={r} fill="var(--danger)" />}
             {t && <circle cx={t.a} cy={t.b} r={r} fill="#4cc38a" />}
           </g>
         );

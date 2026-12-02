@@ -16,8 +16,8 @@ const COLOR_NAMES: Record<MapColor, string> = { lap: "Cor da volta", speed: "Vel
 /** Colour of each stretch of the first lap. */
 function stretchColor(mode: MapColor, v: { speed: number; throttle: number; brake: number; change: number }, min: number, max: number): string {
   if (mode === "speed") return `hsl(${Math.round(((v.speed - min) / Math.max(1, max - min)) * 220)} 85% 55%)`;
-  if (mode === "pedals") return v.brake >= 5 ? "#e5484d" : v.throttle >= 20 ? "#4cc38a" : "#8b949e";
-  return v.change > 0.002 ? "#e5484d" : v.change < -0.002 ? "#4cc38a" : "#8b949e";
+  if (mode === "pedals") return v.brake >= 5 ? "var(--danger)" : v.throttle >= 20 ? "var(--success)" : "var(--text-faint)";
+  return v.change > 0.002 ? "var(--danger)" : v.change < -0.002 ? "var(--success)" : "var(--text-faint)";
 }
 
 /**

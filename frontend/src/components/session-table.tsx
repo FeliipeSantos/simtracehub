@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { clock, displayName, isoDateTime, lapTimePadded, sessionTypeLabel, simulatorName, simulatorShortNames } from "@/lib/format";
 import type { SessionSummary } from "@/types/api";
 import { Badge, cx, OpenMark } from "./ui";
@@ -51,7 +50,6 @@ export function GameTag({ code }: { code: string }) {
  * `detailed` adds the clean and other laps as bars and the open button (sessions page).
  */
 export function SessionTable({ sessions, detailed }: { sessions: SessionSummary[]; detailed?: boolean }) {
-  const router = useRouter();
   const { timeZone } = useUnits();
 
   if (sessions.length === 0) return <p className="px-6 py-10 text-center text-sm text-muted">Nenhuma sessão encontrada.</p>;
@@ -72,16 +70,12 @@ export function SessionTable({ sessions, detailed }: { sessions: SessionSummary[
         </thead>
         <tbody>
           {sessions.map((s) => (
-            <tr
-              key={s.id}
-              onClick={() => router.push(`/sessions/${s.id}`)}
-              className="group cursor-pointer transition-colors"
-            >
+            <tr key={s.id} className="group relative transition-colors">
               <td>
                 <div className="flex items-center gap-2.5">
                   <GameTag code={s.simulator.code} />
                   <div>
-                    <Link href={`/sessions/${s.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-white">
+                    <Link href={`/sessions/${s.id}`} className="fx-row-link font-semibold text-text">
                       {simulatorName(s.simulator)}
                     </Link>
                     <div className="mt-0.5 flex items-center gap-2 text-[0.805rem] text-muted">
@@ -95,7 +89,7 @@ export function SessionTable({ sessions, detailed }: { sessions: SessionSummary[
               <td className="max-w-[280px] min-w-[140px] whitespace-normal text-text">{displayName(s.car)}</td>
               <td className="tabular font-mono text-[0.805rem] text-muted">{isoDateTime(s.startedAt, timeZone)}</td>
               <td>
-                <p className="tabular font-mono text-[0.805rem] text-white">{clock(s.activeTimeMs)}</p>
+                <p className="tabular font-mono text-[0.805rem] text-text">{clock(s.activeTimeMs)}</p>
                 <p className="mt-0.5 flex items-center gap-2 text-xs text-faint">
                   {detailed && <LapBars total={s.lapCount} clean={s.validLapCount} />}
                   {s.lapCount} {s.lapCount === 1 ? "volta" : "voltas"} ({s.validLapCount} {s.validLapCount === 1 ? "limpa" : "limpas"})

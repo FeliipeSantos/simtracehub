@@ -8,7 +8,7 @@ colors:
   azul-comparacao: "#38bdf8"
   ouro-terceira: "#e5c84d"
   violeta-quarta: "#a970ff"
-  vermelho-alerta: "#e5484d"
+  vermelho-alerta: "#ec5d62"
   verde-limpa: "#4cc38a"
   asfalto: "#141415"
   asfalto-fundo: "#0f0f10"
@@ -18,7 +18,7 @@ colors:
   giz: "#ededed"
   giz-forte: "#ffffff"
   cinza-leitura: "#a1a1a6"
-  cinza-apagado: "#85858b"
+  cinza-apagado: "#8e8e94"
   fio: "rgba(237, 237, 237, 0.08)"
   fio-forte: "rgba(237, 237, 237, 0.16)"
 typography:
@@ -159,7 +159,7 @@ Uma base de asfalto e giz quase sem saturação, com poucas cores fortes, cada u
 ### Tertiary
 - **Azul Comparação** (#38bdf8), **Ouro Terceira** (#e5c84d) e **Violeta Quarta** (#a970ff): as voltas 2, 3 e 4 quando se sobrepõem voltas.
 - **Verde Limpa** (#4cc38a): sucesso, volta limpa, agente online.
-- **Vermelho Alerta** (#e5484d): erro, ação destrutiva e a barra da volta não limpa.
+- **Vermelho Alerta** (#ec5d62): erro, ação destrutiva e a barra da volta não limpa.
 
 ### Neutral
 - **Asfalto** (#141415): fundo das páginas e dos insertos dentro dos cartões.
@@ -169,7 +169,7 @@ Uma base de asfalto e giz quase sem saturação, com poucas cores fortes, cada u
 - **Painel Alto** (#232325): hover de controles, esqueletos de carregamento, fundo de select.
 - **Giz** (#ededed): texto principal e o botão principal. **Giz Forte** (#ffffff): hover do botão principal.
 - **Cinza Leitura** (#a1a1a6): texto secundário, descrições, itens do menu; também a cor do logotipo.
-- **Cinza Apagado** (#85858b): cabeçalhos de tabela, rótulos, legendas.
+- **Cinza Apagado** (#8e8e94): cabeçalhos de tabela, rótulos, legendas.
 - **Fio** (8% de giz) e **Fio Forte** (16% de giz): bordas de cartões, divisões de tabela, contornos de controles.
 
 ### Named Rules
@@ -272,7 +272,7 @@ Etiqueta monoespaçada na cor de destaque, título de página e descrição em C
 ### Do:
 - **Do** usar `var(--brand)` (e `color-mix` para transparências) em toda marca de destaque, para respeitar a cor que o piloto escolheu.
 - **Do** mostrar tempos, diferenças e velocidades em monoespaçada com algarismos tabulares.
-- **Do** reservar o roxo (#c46bff) para melhor tempo e recorde, o âmbar (#f5a524) para a volta principal e o vermelho (#e5484d) para problema.
+- **Do** reservar o roxo (#c46bff) para melhor tempo e recorde, o âmbar (#f5a524) para a volta principal e o vermelho (#ec5d62) para problema.
 - **Do** agrupar cada assunto num cartão (Painel, 16 px, borda Fio) e os números dentro dele em insertos (Asfalto, 12 px).
 - **Do** deixar a página ocupar toda a largura na área logada e a tabela rolar dentro do cartão.
 - **Do** manter o botão principal em Giz com texto escuro, um por área.

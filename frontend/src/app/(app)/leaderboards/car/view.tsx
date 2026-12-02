@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { LapConditions } from "@/components/lap-conditions";
 import { Breadcrumb, cx, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
@@ -15,7 +16,6 @@ import { BestTime, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, pars
  */
 export function LeaderboardCarView() {
   const params = useSearchParams();
-  const router = useRouter();
   const { timeZone } = useUnits();
   const mode = parseMode(params.get("tab"));
   const game = params.get("game");
@@ -42,9 +42,10 @@ export function LeaderboardCarView() {
     return v.length ? Math.min(...v) : null;
   });
 
-  function open(r: LeaderboardLapRow) {
-    if (r.isMine) router.push(`/sessions/${r.sessionId}/laps/${r.lapNumber}`);
-    else if (myBest) router.push(`/sessions/${myBest.sessionId}/laps/${myBest.lapNumber}?${qs({ add: r.lapId })}`);
+  /** The driver's own lap opens; someone else's lap opens the driver's own best with it added. */
+  function hrefOf(r: LeaderboardLapRow): string | null {
+    if (r.isMine) return `/sessions/${r.sessionId}/laps/${r.lapNumber}`;
+    return myBest ? `/sessions/${myBest.sessionId}/laps/${myBest.lapNumber}?${qs({ add: r.lapId })}` : null;
   }
 
   return (
@@ -91,27 +92,29 @@ export function LeaderboardCarView() {
             </thead>
             <tbody>
               {d.items.map((r) => {
-                const clickable = r.isMine || !!myBest;
+                const href = hrefOf(r);
+                const hint = r.isMine
+                  ? "Abrir a volta"
+                  : href
+                    ? "Comparar com a sua melhor volta com este carro"
+                    : "Faça uma volta limpa com este carro nesta pista para comparar";
                 return (
-                  <tr
-                    key={r.lapId}
-                    className={cx("group", clickable && "cursor-pointer")}
-                    onClick={() => clickable && open(r)}
-                    title={
-                      r.isMine
-                        ? "Abrir a volta"
-                        : myBest
-                          ? "Comparar com a sua melhor volta com este carro"
-                          : "Faça uma volta limpa com este carro nesta pista para comparar"
-                    }
-                  >
-                    <td className="tabular font-mono font-bold text-muted">{r.rank}</td>
+                  <tr key={r.lapId} className={cx("group", href && "relative")} title={hint}>
+                    <td className="tabular font-mono font-bold text-muted">
+                      {href ? (
+                        <Link href={href} aria-label={`${hint}: ${r.rank}º`} className="fx-row-link">
+                          {r.rank}
+                        </Link>
+                      ) : (
+                        r.rank
+                      )}
+                    </td>
                     {mode === "overall" ? (
                       <td className="max-w-[260px]">
                         <DriverName name={r.driver} mine={r.isMine} />
                       </td>
                     ) : (
-                      <td className="tabular font-mono font-semibold text-white">#{r.lapNumber}</td>
+                      <td className="tabular font-mono font-semibold text-text">#{r.lapNumber}</td>
                     )}
                     <td>
                       <BestTime ms={r.lapTimeMs} plain={!r.isOverallBest && !(mode === "personal" && r.rank === 1)} />
@@ -126,7 +129,7 @@ export function LeaderboardCarView() {
                       return (
                         <td key={i}>
                           <span
-                            className={cx("tabular font-mono text-[0.82rem]", v !== undefined && v === bestSectors[i] ? "text-[#a970ff]" : "text-text")}
+                            className={cx("tabular font-mono text-[0.82rem]", v !== undefined && v === bestSectors[i] ? "font-semibold text-[color:var(--best)]" : "text-text")}
                           >
                             {v !== undefined ? sectorTime(v) : "—"}
                           </span>
@@ -142,7 +145,7 @@ export function LeaderboardCarView() {
                     {mode === "personal" && (
                       <td>
                         {r.isOverallBest ? (
-                          <span className="inline-flex rounded-md border border-border-strong px-2 py-0.5 font-mono text-xs leading-3 text-muted">
+                          <span className="fx-pill border border-border-strong text-muted">
                             Melhor geral
                           </span>
                         ) : (
@@ -150,7 +153,7 @@ export function LeaderboardCarView() {
                         )}
                       </td>
                     )}
-                    <td>{clickable && <Chevron />}</td>
+                    <td>{href && <Chevron />}</td>
                   </tr>
                 );
               })}

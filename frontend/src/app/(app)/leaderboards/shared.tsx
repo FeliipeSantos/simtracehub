@@ -101,7 +101,7 @@ export function Diff({ ms, pct }: { ms: number | null; pct: number | null }) {
 export function DriverName({ name, mine }: { name: string; mine: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <span className="truncate font-semibold text-white">{name}</span>
+      <span className="truncate font-semibold text-text">{name}</span>
       {mine && <span className="rounded border border-border-strong px-1.5 text-[0.65rem] leading-4 text-muted">você</span>}
     </span>
   );

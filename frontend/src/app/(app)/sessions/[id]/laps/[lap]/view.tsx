@@ -17,6 +17,7 @@ import { lapInsights } from "@/lib/lap-insights";
 import { lapKey, tracesToCsv, useLapTraces, type LapRef } from "@/lib/lap-trace";
 import type { LoadProgress } from "@/lib/packed-telemetry";
 import type { Lap, LapCandidate, SessionDetail, SessionSummary, TrackLimits } from "@/types/api";
+import { scrollMotion } from "@/lib/motion";
 
 const LAP_COLORS = ["#f5a524", "#38bdf8", "#f472b6", "#a3e635"];
 const MAX_LAPS = 4;
@@ -197,7 +198,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
             ← Sessão
           </Link>
           <span className="mx-1 text-muted">/</span>
-          <span className="font-semibold text-white">Volta {lapNumber}</span>
+          <span className="font-semibold text-text">Volta {lapNumber}</span>
         </div>
         <TelemetryLoading progress={progress[lapKey(mainRef)]} />
       </>
@@ -345,7 +346,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
     const room = Math.max(40, (to - from) * 0.25);
     setZoom([Math.max(0, from - room), Math.min(maxX, to + room)]);
     setHover(from);
-    document.getElementById("lap-charts")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("lap-charts")?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
   }
 
   const best = detail.data.laps
@@ -389,7 +390,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
           ← Sessão
         </Link>
         <span className="mx-1 text-muted">/</span>
-        <span className="font-semibold text-white">{displayName(s.track)}</span>
+        <span className="font-semibold text-text">{displayName(s.track)}</span>
         <Tag>{simulatorName(s.simulator)}</Tag>
         <Tag muted>{s.sessionType ? (sessionTypeLabel[s.sessionType] ?? s.sessionType) : "sessão"}</Tag>
         <Link href={leaderboardHref} className="inline-flex min-h-11 items-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[11.2px] py-[3.2px] text-[0.8rem] font-medium text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]">
@@ -438,19 +439,19 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
                     </td>
                     <td>
                       <span className="inline-flex items-center gap-1">
-                        <span className="font-semibold text-white">{r.info?.isMine === false ? r.info.driver : driver}</span>
+                        <span className="font-semibold text-text">{r.info?.isMine === false ? r.info.driver : driver}</span>
                         {r.info?.isMine !== false && (
-                          <span className="rounded-md border border-[#0dcaf0] bg-[#212529] px-[6.76px] py-[3.64px] text-[0.65rem] leading-none font-bold text-[#0dcaf0]">
+                          <span className="rounded-md border border-brand/50 bg-brand/10 px-[6.76px] py-[3.64px] text-[0.65rem] leading-none font-bold text-brand">
                             VOCÊ
                           </span>
                         )}
                       </span>
                     </td>
-                    <td className="max-w-[260px] truncate text-white" title={r.info ? displayName(r.info.session.car) : undefined}>
+                    <td className="max-w-[260px] truncate text-text" title={r.info ? displayName(r.info.session.car) : undefined}>
                       {r.info ? displayName(r.info.session.car) : "—"}
                     </td>
                     <td title={`Volta #${r.ref.lapNumber}${r.ref.sessionId !== sessionId ? " · outra sessão" : ""}${l && !l.isValid ? " · inválida" : ""}`}>
-                      <span className={cx("tabular font-mono font-semibold", l && !l.isValid ? "text-danger" : "text-white")}>{lapTimePadded(l?.lapTimeMs)}</span>
+                      <span className={cx("tabular font-mono font-semibold", l && !l.isValid ? "text-danger" : "text-text")}>{lapTimePadded(l?.lapTimeMs)}</span>
                     </td>
                     <td className={cx("tabular font-mono", d === null ? "text-muted" : d > 0 ? "text-danger" : "text-success")}>
                       {d === null ? "—" : `${d > 0 ? "+" : "−"}${(Math.abs(d) / 1000).toFixed(3)}`}
@@ -473,7 +474,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
                           onClick={() => setRefKey(r.key)}
                           title="Volta de referência para o delta"
                           className={cx(
-                            "inline-flex items-center gap-1.5 rounded-lg border px-[7.2px] py-[3.2px] text-xs leading-3 font-semibold",
+                            "inline-flex min-h-6 items-center gap-1.5 rounded-lg border px-[7.2px] py-[3.2px] text-xs leading-3 font-semibold",
                             isRef ? "border-text bg-text text-bg" : "border-border-strong text-muted hover:text-text",
                           )}
                         >
@@ -491,7 +492,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
                               if (isRef) setRefKey(lapKey(mainRef));
                             }}
                             aria-label="Remover volta"
-                            className="px-1 text-muted hover:text-danger"
+                            className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-md text-muted hover:text-danger"
                           >
                             ✕
                           </button>
@@ -637,7 +638,7 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
                   disabled={limitsBusy}
                   title={limitsError ?? "Pede o cadastro das bordas desta pista para aparecerem no mapa"}
                   className={cx(
-                    "shrink-0 rounded-md border border-[rgba(237,237,237,0.14)] bg-[rgba(237,237,237,0.06)] px-[7.5px] py-1 text-[0.72rem] leading-3 font-bold text-text transition-colors hover:bg-[rgba(237,237,237,0.12)] disabled:opacity-60",
+                    "min-h-6 shrink-0 rounded-md border border-[rgba(237,237,237,0.14)] bg-[rgba(237,237,237,0.06)] px-[7.5px] py-1 text-[0.72rem] leading-3 font-bold text-text transition-colors hover:bg-[rgba(237,237,237,0.12)] disabled:opacity-60",
                     limitsError && "border-danger/50 text-danger",
                   )}
                 >
@@ -736,12 +737,12 @@ function TelemetryLoading({ progress }: { progress?: LoadProgress }) {
             <circle cx="46" cy="46" r="44" fill="none" stroke="rgba(237,237,237,0.55)" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
           </svg>
           <div className="absolute inset-[11px] flex items-center justify-center rounded-full border-2 border-[rgba(237,237,237,0.7)] bg-[#232325]">
-            <svg viewBox="0 0 24 24" className="h-7 w-7 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="h-7 w-7 text-text" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
             </svg>
           </div>
         </div>
-        <h2 className="mb-2 text-[1.25rem] leading-[1.2] font-semibold text-white">Carregando dados de telemetria</h2>
+        <h2 className="mb-2 text-[1.25rem] leading-[1.2] font-semibold text-text">Carregando dados de telemetria</h2>
         <p className="mb-6 text-[0.95rem] text-muted">{STAGE_TEXT[progress?.stage ?? "download"]}</p>
         <div className="h-[3px] w-full overflow-hidden rounded-full bg-[rgba(237,237,237,0.12)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
           <div className="h-full rounded-full bg-white transition-[width] duration-200" style={{ width: `${Math.max(4, ratio * 100)}%` }} />

@@ -347,9 +347,9 @@ function GroupedLegend({ lap, series, domain, hover }: { lap: ShownLap; series: 
                 {st.at === null ? `--.-${s.unit}` : v(st.at, s)}
               </span>
               <span className="ml-1 text-[0.64rem] font-semibold text-muted">Min</span>
-              <span className="text-[0.68rem] font-semibold text-[#f1f5f9]">{v(st.min, s)}</span>
+              <span className="text-[0.68rem] font-semibold text-text">{v(st.min, s)}</span>
               <span className="ml-0.5 text-[0.64rem] font-semibold text-muted">Max</span>
-              <span className="text-[0.68rem] font-semibold text-[#f1f5f9]">{v(st.max, s)}</span>
+              <span className="text-[0.68rem] font-semibold text-text">{v(st.max, s)}</span>
             </span>
           );
         })}
@@ -409,7 +409,7 @@ function Pill({ label, value }: { label: string; value: string }) {
       )}
     >
       <span className="text-[0.64rem] font-semibold text-muted">{label}</span>
-      <span className="text-[0.72rem] font-semibold text-[#f1f5f9]">{value}</span>
+      <span className="text-[0.72rem] font-semibold text-text">{value}</span>
     </span>
   );
 }

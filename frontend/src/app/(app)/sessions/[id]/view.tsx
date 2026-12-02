@@ -9,6 +9,7 @@ import { useUnits } from "@/components/user-context";
 import { api, useApi } from "@/lib/api";
 import { clock, displayName, isoDateTime, lapKindLabel, lapTimePadded, sectorNote, sectorTime, sessionTypeLabel, simulatorName } from "@/lib/format";
 import { exportLap, type LapExportFormat } from "@/lib/lap-export";
+import { useDialog } from "@/lib/use-dialog";
 import type { Lap, SessionAnalytics, SessionDetail, SessionSummary } from "@/types/api";
 
 export function SessionDetailView() {
@@ -406,6 +407,7 @@ function LapMenu({ lap, session, onDeleted }: { lap: Lap; session: SessionSummar
   const [confirming, setConfirming] = useState(false);
   const open = pos !== null;
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -448,6 +450,7 @@ function LapMenu({ lap, session, onDeleted }: { lap: Lap; session: SessionSummar
   return (
     <div ref={ref} className="relative">
       <button
+        ref={trigger}
         aria-label="Opções da volta"
         aria-expanded={open}
         onClick={toggleMenu}
@@ -499,7 +502,16 @@ function LapMenu({ lap, session, onDeleted }: { lap: Lap; session: SessionSummar
           </button>
         </div>
       )}
-      {confirming && <ConfirmDelete lap={lap} onClose={() => setConfirming(false)} onDeleted={onDeleted} />}
+      {confirming && (
+        <ConfirmDelete
+          lap={lap}
+          onClose={() => {
+            setConfirming(false);
+            trigger.current?.focus();
+          }}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   );
 }
@@ -507,6 +519,8 @@ function LapMenu({ lap, session, onDeleted }: { lap: Lap; session: SessionSummar
 function ConfirmDelete({ lap, onClose, onDeleted }: { lap: Lap; onClose: () => void; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, onClose, !busy);
 
   async function remove() {
     setBusy(true);
@@ -527,6 +541,7 @@ function ConfirmDelete({ lap, onClose, onDeleted }: { lap: Lap; onClose: () => v
       role="dialog"
       aria-modal="true"
       aria-labelledby={`del-${lap.id}`}
+      ref={box}
     >
       <div className="fx-card w-full max-w-md p-6 shadow-2xl">
         <h3 id={`del-${lap.id}`} className="text-lg font-bold text-text">
@@ -541,6 +556,7 @@ function ConfirmDelete({ lap, onClose, onDeleted }: { lap: Lap; onClose: () => v
           <button
             onClick={onClose}
             disabled={busy}
+            data-autofocus
             className="rounded-xl border border-border-strong px-4 py-2 text-sm font-semibold text-text hover:bg-surface-2"
           >
             Cancelar

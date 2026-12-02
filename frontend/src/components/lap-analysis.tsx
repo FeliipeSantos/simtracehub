@@ -279,14 +279,15 @@ export function SegmentTable({
         </thead>
         <tbody>
           {segments.map((s, i) => (
-            <tr
-              key={s.label}
-              onClick={() => onSelect(s)}
-              className={cx("cursor-pointer", active === s.label && "bg-[rgba(237,237,237,0.06)]")}
-              title="Mostrar este trecho nos gráficos"
-            >
+            <tr key={s.label} className={cx("relative", active === s.label && "bg-[rgba(237,237,237,0.06)]")} title="Mostrar este trecho nos gráficos">
               <td>
-                <button type="button" className={cx("font-semibold", s.kind === "corner" ? "text-white" : "text-muted")}>
+                {/* The whole row is the button's target. */}
+                <button
+                  type="button"
+                  onClick={() => onSelect(s)}
+                  aria-pressed={active === s.label}
+                  className={cx("fx-row-link cursor-pointer font-semibold", s.kind === "corner" ? "text-text" : "text-muted")}
+                >
                   {s.label}
                 </button>
               </td>
@@ -380,8 +381,8 @@ export function InsightList({ insights, where, onSelect }: { insights: Insight[]
       {insights.map((i) => (
         <li key={i.id} className="rounded-lg border border-white/[0.06] bg-[rgba(17,17,18,0.7)] px-4 py-3">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className={cx("h-2 w-2 rounded-full", i.level === "attention" ? "bg-warning" : "bg-[#0dcaf0]")} aria-hidden />
-            <span className="font-semibold text-white">{i.title}</span>
+            <span className={cx("h-2 w-2 rounded-full", i.level === "attention" ? "bg-warning" : "bg-brand")} aria-hidden />
+            <span className="font-semibold text-text">{i.title}</span>
             <span className="text-muted">{i.detail}</span>
             {i.level === "attention" && <span className="sr-only">(atenção)</span>}
           </p>

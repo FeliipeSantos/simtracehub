@@ -136,7 +136,7 @@ function GroupTable({ kind, rows, hrefOf }: { kind: "Pista" | "Carro"; rows: Gro
           {rows.map((g) => (
             <tr key={g.id} className="relative">
               <td>
-                <Link href={hrefOf(g)} className="font-semibold text-text after:absolute after:inset-0">
+                <Link href={hrefOf(g)} className="fx-row-link font-semibold text-text">
                   {displayName(g.ref)}
                 </Link>
               </td>
@@ -393,7 +393,7 @@ function SessionList({ sessions }: { sessions: ProgressSession[] }) {
             {[...sessions].reverse().map((s) => (
               <tr key={s.sessionId} className="relative">
                 <td>
-                  <Link href={`/sessions/${s.sessionId}`} className="tabular font-mono text-[13px] text-text after:absolute after:inset-0 hover:underline">
+                  <Link href={`/sessions/${s.sessionId}`} className="fx-row-link tabular font-mono text-[13px] text-text hover:underline">
                     {isoDateTime(s.startedAt, timeZone)}
                   </Link>
                   {s.trackCondition === "wet" && <span className="fx-pill ml-2 bg-[rgba(56,189,248,0.1)] text-[#38bdf8]">molhada</span>}

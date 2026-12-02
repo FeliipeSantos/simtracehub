@@ -71,7 +71,7 @@ function Tip({ text, children }: { text: ReactNode; children: ReactNode }) {
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-max max-w-64 -translate-x-1/2 rounded-lg bg-black px-3 py-2 text-center text-sm leading-snug whitespace-normal text-white shadow-xl group-hover/tip:block group-focus/tip:block"
+        className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-max max-w-64 -translate-x-1/2 rounded-lg bg-black px-3 py-2 text-center text-sm leading-snug whitespace-normal text-text shadow-xl group-hover/tip:block group-focus/tip:block"
       >
         {text}
         <span className="absolute left-1/2 top-full -translate-x-1/2 border-x-[6px] border-t-[6px] border-x-transparent border-t-black" aria-hidden />

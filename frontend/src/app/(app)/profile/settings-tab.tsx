@@ -55,7 +55,7 @@ export function SettingsTab({ user, reload }: { user: UserDto; reload: () => voi
           <a
             key={s.id}
             href={`#${s.id}`}
-            className="inline-flex shrink-0 items-center rounded-full border border-border px-[.9rem] py-[.4rem] text-[.85rem] font-medium text-muted transition-colors hover:text-white"
+            className="inline-flex shrink-0 items-center rounded-full border border-border px-[.9rem] py-[.4rem] text-[.85rem] font-medium text-muted transition-colors hover:text-text"
           >
             {s.label}
           </a>
@@ -91,7 +91,7 @@ function Alert({ status }: { status: Status }) {
       role={status.tone === "danger" ? "alert" : "status"}
       className={cx(
         "mb-5 flex items-center gap-3 rounded-xl border px-[1.1rem] py-[.85rem] text-[.92rem]",
-        status.tone === "success" ? "border-[#4cc38a66] bg-[#4cc38a1f] text-[#4cc38a]" : "border-[#e5484d66] bg-[#e5484d1f] text-[#e5484d]",
+        status.tone === "success" ? "border-success/40 bg-success/10 text-success" : "border-danger/40 bg-danger/10 text-danger",
       )}
     >
       {status.text}
@@ -104,7 +104,7 @@ function Row({ title, desc, hint, children }: { title: string; desc: ReactNode; 
   return (
     <div className="flex items-center justify-between gap-6 border-t border-border py-[.85rem] first:border-t-0 last:pb-0 max-md:flex-col max-md:items-stretch max-md:gap-[.65rem]">
       <div className="min-w-0">
-        <div className="text-[.92rem] leading-[1.6] font-semibold text-white">{title}</div>
+        <div className="text-[.92rem] leading-[1.6] font-semibold text-text">{title}</div>
         <p className="mt-[.15rem] text-[.85rem] leading-[1.6] text-muted">{desc}</p>
         {hint && <p className="mt-[.2rem] text-[.78rem] leading-[1.5] text-faint max-md:hidden">{hint}</p>}
       </div>
@@ -390,7 +390,7 @@ function PrivacyCard({ user, reload }: { user: UserDto; reload: () => void }) {
               disabled={busy}
               onChange={() => save({ shareLaps: o.value }, o.value ? "Suas voltas agora são públicas." : "Suas voltas agora são privadas.")}
             />
-            <span className="flex items-center gap-2 leading-[1.6] font-semibold text-white">
+            <span className="flex items-center gap-2 leading-[1.6] font-semibold text-text">
               <svg className="shrink-0 max-md:hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {o.icon}
               </svg>
@@ -461,7 +461,7 @@ function SecurityCard() {
       <details className="group">
         <summary className="flex cursor-pointer list-none flex-col items-stretch gap-[.65rem] py-[.85rem] md:flex-row md:items-center md:justify-between md:gap-6 [&::-webkit-details-marker]:hidden">
           <div>
-            <div className="text-[.92rem] leading-[1.6] font-semibold text-white">Senha</div>
+            <div className="text-[.92rem] leading-[1.6] font-semibold text-text">Senha</div>
             <p className="mt-[.15rem] text-[.85rem] leading-[1.6] text-muted">Use pelo menos 10 caracteres, com letras e números.</p>
           </div>
           <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-[18px] text-sm font-semibold text-text transition-colors hover:bg-[rgba(237,237,237,0.07)]">
@@ -483,14 +483,14 @@ function SecurityCard() {
       </details>
       <div className="flex flex-col items-stretch gap-[.65rem] border-t border-border pt-[.85rem] md:flex-row md:items-center md:justify-between md:gap-6">
         <div>
-          <div className="text-[.92rem] leading-[1.6] font-semibold text-white">Agentes desktop</div>
+          <div className="text-[.92rem] leading-[1.6] font-semibold text-text">Agentes desktop</div>
           <p className="mt-[.15rem] text-[.85rem] leading-[1.6] text-muted">Desconectar todos os agentes desktop. Cada agente precisará ser autorizado novamente.</p>
         </div>
         <button
           type="button"
           onClick={disconnectAgents}
           disabled={agentsBusy}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-[.4rem] rounded-[10px] border border-[rgba(229,72,77,0.6)] bg-transparent px-[18px] text-sm leading-[1.6] font-semibold text-text transition-colors hover:bg-[#e5484d1f] disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-[.4rem] rounded-[10px] border border-danger/60 bg-transparent px-[18px] text-sm leading-[1.6] font-semibold text-text transition-colors hover:bg-danger/10 disabled:opacity-60"
         >
           {agentsBusy ? (
             <Spinner className="h-4 w-4" />
@@ -538,10 +538,10 @@ function PasswordField({
         required
         minLength={minLength}
         placeholder={placeholder}
-        className={cx(INPUT, error && "border-[#e5484d66]")}
+        className={cx(INPUT, error && "border-danger/40")}
         aria-invalid={error ? true : undefined}
       />
-      {error && <p className="mt-1 text-[.8rem] text-[#e5484d]">{error}</p>}
+      {error && <p className="mt-1 text-[.8rem] text-danger">{error}</p>}
     </div>
   );
 }

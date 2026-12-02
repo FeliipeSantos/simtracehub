@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Baixar o SimTraceHub Agent para Wind
 
 const DOWNLOAD = "/downloads/agent";
 const AGENT_GREEN = "#20e39b";
-const AGENT_RED = "#e5484d";
+const AGENT_RED = "var(--danger)";
 
 /** Release notes of each published version (newest first). */
 const CHANGELOG: Record<string, string[]> = {
@@ -152,7 +152,7 @@ const card = "fx-card";
 const tag = "fx-section-tag";
 const h3 = "fx-h2 mb-3 !text-[22px]";
 const h4 = "fx-h2";
-const code = "font-mono text-[14px] text-[#d63384]";
+const code = "font-mono text-[14px] text-brand";
 
 function Step({ n, color, soft, title, children }: { n: number; color: string; soft: string; title: string; children: ReactNode }) {
   return (
@@ -244,7 +244,7 @@ async function DownloadAgent() {
               <div className="mb-4 inline-flex items-center justify-center">
                 <AgentTile color={AGENT_GREEN} size={72} glow />
               </div>
-              <div className="mb-1 font-bold text-white">Ícone na bandeja</div>
+              <div className="mb-1 font-bold text-text">Ícone na bandeja</div>
               <div className="text-sm leading-[1.6] text-muted">Fica na área de notificações do Windows</div>
             </div>
           </div>
@@ -311,7 +311,7 @@ async function DownloadAgent() {
         <div className={cx(card, "p-6")}>
           <ol className="list-decimal pl-4 text-muted" style={{ lineHeight: 1.7 }}>
             <li className="mb-4">
-              <strong className="text-white">Baixe o instalador.</strong> Clique em{" "}
+              <strong className="text-text">Baixe o instalador.</strong> Clique em{" "}
               <a href={DOWNLOAD} className="underline" style={{ color: "#ededed" }}>
                 Baixar {release?.file ?? "SimTraceHubAgentSetup.zip"}
               </a>
@@ -319,22 +319,22 @@ async function DownloadAgent() {
               {size ? ` (cerca de ${size})` : ""}.
             </li>
             <li className="mb-4">
-              <strong className="text-white">Extraia o .zip.</strong> Na pasta <em>Downloads</em>, clique com o botão direito no arquivo e
+              <strong className="text-text">Extraia o .zip.</strong> Na pasta <em>Downloads</em>, clique com o botão direito no arquivo e
               escolha <strong>Extrair Tudo…</strong>.
             </li>
             <li className="mb-4">
-              <strong className="text-white">Execute o instalador.</strong> Dê um duplo clique em <code className={code}>{release?.installer ?? "SimTraceHubAgentSetup.exe"}</code>.
+              <strong className="text-text">Execute o instalador.</strong> Dê um duplo clique em <code className={code}>{release?.installer ?? "SimTraceHubAgentSetup.exe"}</code>.
               Se o Windows mostrar a tela azul <em>“O Windows protegeu o computador”</em>, clique em <strong>Mais informações</strong> →{" "}
               <strong>Executar assim mesmo</strong> (veja a solução de problemas abaixo). O agente é instalado só para o seu usuário do
               Windows, então não precisa de permissão de administrador.
             </li>
             <li className="mb-4">
-              <strong className="text-white">Conclua e abra.</strong> Na última tela, deixe marcado <em>“Abrir o SimTraceHub Agent agora”</em>{" "}
+              <strong className="text-text">Conclua e abra.</strong> Na última tela, deixe marcado <em>“Abrir o SimTraceHub Agent agora”</em>{" "}
               e clique em <strong>Concluir</strong>. O ícone do <strong>SimTraceHub</strong> aparece na bandeja, perto do relógio, e a
               página para entrar abre no navegador.
             </li>
             <li>
-              <strong className="text-white">Autorize o agente.</strong> Veja a próxima seção. Até lá, o agente não envia dados.
+              <strong className="text-text">Autorize o agente.</strong> Veja a próxima seção. Até lá, o agente não envia dados.
             </li>
           </ol>
         </div>
@@ -412,7 +412,7 @@ async function DownloadAgent() {
       <section className="mb-12" id="troubleshooting">
         <div className="mb-6 text-center">
           <span className="fx-section-tag">Solução de problemas</span>
-          <h2 className="mb-4 text-[1.75rem] leading-[1.2] font-medium tracking-[-0.02em] text-white">Problemas comuns e soluções</h2>
+          <h2 className="mb-4 text-[1.75rem] leading-[1.2] font-medium tracking-[-0.02em] text-text">Problemas comuns e soluções</h2>
         </div>
         <div>
           <TroubleshootingFaq />
@@ -440,7 +440,7 @@ async function DownloadAgent() {
               style={{ background: "rgba(237, 237, 237, 0.03)", border: "1px solid rgba(237, 237, 237, 0.08)" }}
             >
               <div className="mb-2 h-2 w-2 rounded-full bg-brand" />
-              <span className="text-sm leading-[1.6] font-semibold text-white">Captura a 60 Hz enviada para a sua conta</span>
+              <span className="text-sm leading-[1.6] font-semibold text-text">Captura a 60 Hz enviada para a sua conta</span>
               <span className="text-sm leading-[1.6] text-muted">Compatível com AMS2 • AC • ACC • iRacing • RaceRoom • F1 25 / 26 • GT7</span>
             </div>
           </div>

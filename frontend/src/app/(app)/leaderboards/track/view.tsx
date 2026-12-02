@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Breadcrumb, ErrorState, Skeleton } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
@@ -11,7 +12,6 @@ import { BestTime, Chevron, Diff, DriverName, EmptyCard, LeaderboardHeader, pars
 /** Second level: best lap per car on a track. */
 export function LeaderboardTrackView() {
   const params = useSearchParams();
-  const router = useRouter();
   const { timeZone } = useUnits();
   const mode = parseMode(params.get("tab"));
   const game = params.get("game");
@@ -70,12 +70,15 @@ export function LeaderboardTrackView() {
             </thead>
             <tbody>
               {d.items.map((r) => (
-                <tr
-                  key={r.car.id}
-                  className="group cursor-pointer"
-                  onClick={() => router.push(`/leaderboards/car?${qs({ tab: mode, game: gameCode, track: trackId, car: r.car.id })}`)}
-                >
-                  <td className="max-w-[360px] truncate font-semibold text-white">{displayName(r.car)}</td>
+                <tr key={r.car.id} className="group relative">
+                  <td className="max-w-[360px] truncate">
+                    <Link
+                      href={`/leaderboards/car?${qs({ tab: mode, game: gameCode, track: trackId, car: r.car.id })}`}
+                      className="font-semibold text-text fx-row-link"
+                    >
+                      {displayName(r.car)}
+                    </Link>
+                  </td>
                   <td>
                     <BestTime ms={r.bestLapMs} />
                   </td>
@@ -84,8 +87,8 @@ export function LeaderboardTrackView() {
                       <td>
                         <Diff ms={r.diffMs} pct={r.diffPct} />
                       </td>
-                      <td className="tabular font-mono text-white">{trackTime(r.trackTimeMs)}</td>
-                      <td className="tabular font-mono text-white">{r.totalLaps}</td>
+                      <td className="tabular font-mono text-text">{trackTime(r.trackTimeMs)}</td>
+                      <td className="tabular font-mono text-text">{r.totalLaps}</td>
                     </>
                   ) : (
                     <td className="max-w-[240px]">

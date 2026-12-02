@@ -11,6 +11,7 @@ import { cornerReport, MIN_SPREAD, type CornerReport } from "@/lib/corner-analys
 import { displayName, lapKindLabel, lapTimePadded, simulatorName } from "@/lib/format";
 import { lapKey, useLapTraces, type LapTrace } from "@/lib/lap-trace";
 import type { Lap, SessionDetail } from "@/types/api";
+import { scrollMotion } from "@/lib/motion";
 
 const MAX_LAPS = 12;
 
@@ -77,7 +78,7 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
 
   function open(i: number) {
     setPick(i);
-    document.getElementById("corner")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("corner")?.scrollIntoView({ behavior: scrollMotion(), block: "start" });
   }
 
   return (
@@ -109,7 +110,7 @@ function Corners({ id, detail }: { id: string; detail: SessionDetail }) {
                 onClick={() => toggle(l.lapNumber)}
                 className={cx(
                   "inline-flex min-h-9 items-center gap-2 rounded-[10px] border px-3 text-sm transition-colors disabled:opacity-40",
-                  on ? "border-brand/40 bg-brand/10 text-white" : "border-border-strong text-muted hover:text-text",
+                  on ? "border-brand/40 bg-brand/10 text-text" : "border-border-strong text-muted hover:text-text",
                 )}
               >
                 <span className="font-mono font-semibold">#{l.lapNumber}</span>

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useApi } from "@/lib/api";
 import { displayName, isoDateTime, lapTimePadded } from "@/lib/format";
 import { lapKey, type LapRef } from "@/lib/lap-trace";
+import { useDialog } from "@/lib/use-dialog";
 import type { CatalogRef, LapCandidate } from "@/types/api";
 import { LapConditions } from "./lap-conditions";
 import { cx } from "./ui";
@@ -45,13 +46,8 @@ export function AddLapModal({
       `${sameCar ? `&car=${encodeURIComponent(car.code)}` : ""}&mine=${mineOnly}`,
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, onClose);
 
   const all = useMemo(() => (data ?? []).filter((i) => lapKey(refOf(i)) !== shownKeys[0]), [data, shownKeys]);
   const items = useMemo(() => {
@@ -76,18 +72,19 @@ export function AddLapModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-lap-title"
+        ref={box}
         className="flex max-h-[calc(100vh-2rem)] w-full max-w-[800px] flex-col overflow-hidden rounded-[14px] border border-[rgba(237,237,237,0.14)] bg-[rgba(27,27,28,0.98)] shadow-[0_16px_48px_rgba(0,0,0,0.8)]"
         onMouseDown={(e) => e.stopPropagation()}
       >
         {/* Header: 85 px */}
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] p-4">
           <div className="min-w-0">
-            <h2 id="add-lap-title" className="text-xl leading-[1.5] font-semibold text-white">
+            <h2 id="add-lap-title" className="text-xl leading-[1.5] font-semibold text-text">
               Adicionar volta para comparar
             </h2>
             <p className="truncate text-sm leading-[1.6] text-muted">{displayName(track)}</p>
           </div>
-          <button onClick={onClose} aria-label="Fechar" className="mt-1 h-8 w-8 rounded-md p-2 text-white opacity-70 hover:opacity-100">
+          <button onClick={onClose} aria-label="Fechar" className="mt-1 h-8 w-8 rounded-md p-2 text-text opacity-70 hover:opacity-100">
             <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M2 2l12 12M14 2 2 14" />
             </svg>
@@ -130,7 +127,7 @@ export function AddLapModal({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por piloto ou carro"
               aria-label="Buscar voltas"
-              className="h-[31px] w-full rounded-md border border-white/15 bg-white/5 py-1 pr-2 pl-[35px] text-sm text-white outline-none placeholder:text-faint focus:border-white/40"
+              className="h-[31px] w-full rounded-md border border-white/15 bg-white/5 py-1 pr-2 pl-[35px] text-sm text-text outline-none placeholder:text-faint focus:border-white/40"
             />
           </div>
         </div>
@@ -199,7 +196,7 @@ export function AddLapModal({
         <div className="flex justify-end border-t border-white/[0.08] p-3">
           <button
             onClick={onClose}
-            className="h-[31px] rounded border border-[#6c757d] px-2 py-1 text-sm text-[#6c757d] transition-colors hover:bg-[#6c757d] hover:text-white"
+            className="h-[31px] rounded border border-border-strong px-2 py-1 text-sm text-muted transition-colors hover:bg-white/5 hover:text-text"
           >
             Fechar
           </button>
