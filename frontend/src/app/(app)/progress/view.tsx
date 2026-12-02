@@ -1,66 +1,97 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState, type ReactNode } from "react";
 import { GameTag } from "@/components/session-table";
-import { ButtonLink, cx, EmptyState, ErrorState, Loading, PageHeader } from "@/components/ui";
+import { Breadcrumb, ButtonLink, cx, ErrorState, Loading, OpenMark, PageHeader } from "@/components/ui";
 import { useUnits } from "@/components/user-context";
 import { useApi } from "@/lib/api";
-import { displayName, isoDateTime, lapTimePadded, sectorTime, sessionTypeLabel, shortDateTime, simulatorName } from "@/lib/format";
+import { displayName, isoDateTime, lapTimePadded, sectorTime, sessionTypeLabel } from "@/lib/format";
 import type { Progress, ProgressCombo, ProgressSession } from "@/types/api";
+import { EmptyCard, GAMES, qs } from "../leaderboards/shared";
+import { CornerEvolution } from "./corner-evolution";
+import { SessionChart } from "./session-chart";
 
 const comboKey = (c: { track: { id: string }; car: { id: string } }) => `${c.track.id}|${c.car.id}`;
 
+type Group = { id: string; ref: ProgressCombo["track"]; sessions: number; best: number | null; last: string; count: number };
+
+/** Combos grouped by track or car: sessions added up, best lap and last session of the group. */
+function groupBy(list: ProgressCombo[], key: "track" | "car"): Group[] {
+  const map = new Map<string, Group>();
+  for (const c of list) {
+    const ref = c[key];
+    const g = map.get(ref.id) ?? { id: ref.id, ref, sessions: 0, best: null, last: c.lastSessionAt, count: 0 };
+    g.sessions += c.sessions;
+    g.count += 1;
+    if (c.bestLapMs !== null && (g.best === null || c.bestLapMs < g.best)) g.best = c.bestLapMs;
+    if (c.lastSessionAt > g.last) g.last = c.lastSessionAt;
+    map.set(ref.id, g);
+  }
+  return [...map.values()].sort((x, y) => y.sessions - x.sessions || y.last.localeCompare(x.last));
+}
+
+/** Same steps as the classifications: game, then track, then car, then the evolution. */
 export function ProgressView() {
   const params = useSearchParams();
-  const router = useRouter();
   const combos = useApi<ProgressCombo[]>("analytics/progress/combos");
-  const list = combos.data ?? [];
-  const wanted = params.get("track") && params.get("car") ? `${params.get("track")}|${params.get("car")}` : null;
-  const current = list.find((c) => comboKey(c) === wanted) ?? list[0];
-  const progress = useApi<Progress>(current ? `analytics/progress?track=${current.track.id}&car=${current.car.id}` : null);
+  const list = useMemo(() => combos.data ?? [], [combos.data]);
+
+  const trackId = params.get("track");
+  const carId = params.get("car");
+  // Without a game in the URL: the game of the chosen track, else of the most recent session.
+  const latest = list.reduce<ProgressCombo | undefined>((m, c) => (!m || c.lastSessionAt > m.lastSessionAt ? c : m), undefined);
+  const game = params.get("game") ?? list.find((c) => c.track.id === trackId)?.simulator.code ?? latest?.simulator.code ?? GAMES[0].code;
+  const inGame = list.filter((c) => c.simulator.code === game);
+  const track = inGame.find((c) => c.track.id === trackId)?.track ?? null;
+  const combo = track ? inGame.find((c) => c.track.id === track.id && c.car.id === carId) : undefined;
+  const progress = useApi<Progress>(combo ? `analytics/progress?track=${combo.track.id}&car=${combo.car.id}` : null);
+  const href = (v: { game?: string; track?: string; car?: string }) => `/progress?${qs({ game: v.game ?? game, track: v.track, car: v.car })}`;
 
   const header = (
-    <PageHeader
-      tag="Banco de telemetria"
-      title="Evolução"
-      description="Como você foi de uma sessão para a outra, numa pista com um carro."
-      action={
-        list.length > 0 && current ? (
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-faint max-sm:w-full">
-            Pista e carro
-            <select
-              className="min-h-11 w-full rounded-[10px] border border-border-strong bg-surface-2 px-3 text-sm text-text outline-none focus:border-brand sm:w-[420px]"
-              value={comboKey(current)}
-              onChange={(e) => {
-                const [track, car] = e.target.value.split("|");
-                router.replace(`/progress?track=${track}&car=${car}`, { scroll: false });
-              }}
-            >
-              {list.map((c) => (
-                <option key={comboKey(c)} value={comboKey(c)}>
-                  {displayName(c.track)} · {displayName(c.car)} · {simulatorName(c.simulator)} ({c.sessions} {c.sessions === 1 ? "sessão" : "sessões"})
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : undefined
-      }
-    />
+    <>
+      <PageHeader tag="Banco de telemetria" title="Evolução" description="Como você foi de uma sessão para a outra, por jogo, pista e carro." />
+      <div className="mb-[22px] flex flex-wrap items-center gap-3">
+        <div className="fx-seg" role="tablist" aria-label="Jogo">
+          {GAMES.map((g) => (
+            <Link key={g.code} href={href({ game: g.code })} role="tab" aria-selected={g.code === game} data-on={g.code === game} className="fx-tab">
+              {g.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </>
   );
 
   if (combos.loading && !combos.data) return <Loading />;
   if (combos.error) return <ErrorState error={combos.error} onRetry={combos.reload} />;
-  if (list.length === 0) {
+
+  if (!track) {
+    const tracks = groupBy(inGame, "track");
     return (
       <>
         {header}
-        <EmptyState
-          title="Nenhuma volta cronometrada ainda"
-          description="Depois das primeiras sessões gravadas pelo SimTraceHub Agent, a evolução de cada pista e carro aparece aqui."
-          action={<ButtonLink href="/download-agent">Baixar o SimTraceHub Agent</ButtonLink>}
-        />
+        {tracks.length === 0 ? (
+          <EmptyCard
+            title="Nenhuma volta cronometrada neste jogo"
+            text="Depois das primeiras sessões gravadas pelo SimTraceHub Agent neste jogo, a evolução de cada pista e carro aparece aqui."
+            action={<ButtonLink href="/download-agent" variant="secondary">Baixar o SimTraceHub Agent</ButtonLink>}
+          />
+        ) : (
+          <GroupTable kind="Pista" rows={tracks} hrefOf={(g) => href({ track: g.id })} />
+        )}
+      </>
+    );
+  }
+
+  if (!combo) {
+    const cars = groupBy(inGame.filter((c) => c.track.id === track.id), "car");
+    return (
+      <>
+        {header}
+        <Breadcrumb href={href({})} label="Pistas" crumb={displayName(track)} />
+        <GroupTable kind="Carro" rows={cars} hrefOf={(g) => href({ track: track.id, car: g.id })} />
       </>
     );
   }
@@ -68,14 +99,59 @@ export function ProgressView() {
   return (
     <>
       {header}
+      <Breadcrumb href={href({})} label="Pistas" crumb={<Link href={href({ track: track.id })} className="hover:underline">{displayName(track)}</Link>}>
+        <span className="text-faint" aria-hidden>
+          /
+        </span>
+        <span className="text-text">{displayName(combo.car)}</span>
+      </Breadcrumb>
       {progress.error ? (
         <ErrorState error={progress.error} onRetry={progress.reload} />
-      ) : !progress.data || comboKey(progress.data) !== comboKey(current!) ? (
+      ) : !progress.data || comboKey(progress.data) !== comboKey(combo) ? (
         <Loading />
       ) : (
         <ProgressBody data={progress.data} />
       )}
     </>
+  );
+}
+
+/** Tracks of a game or cars of a track, the most driven first. */
+function GroupTable({ kind, rows, hrefOf }: { kind: "Pista" | "Carro"; rows: Group[]; hrefOf: (g: Group) => string }) {
+  const { timeZone } = useUnits();
+  return (
+    <div className="fx-card overflow-x-auto">
+      <table className="fx-table w-full text-left whitespace-nowrap">
+        <thead>
+          <tr>
+            <th>{kind}</th>
+            <th className="text-right">Sessões</th>
+            {kind === "Pista" && <th className="text-right">Carros</th>}
+            <th className="text-right">Recorde pessoal</th>
+            <th className="text-right">Última sessão</th>
+            <th aria-label="Abrir" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((g) => (
+            <tr key={g.id} className="relative">
+              <td>
+                <Link href={hrefOf(g)} className="font-semibold text-text after:absolute after:inset-0">
+                  {displayName(g.ref)}
+                </Link>
+              </td>
+              <td className="tabular text-right font-mono text-muted">{g.sessions}</td>
+              {kind === "Pista" && <td className="tabular text-right font-mono text-muted">{g.count}</td>}
+              <td className="text-right">{g.best === null ? <span className="text-muted">—</span> : <span className="fx-best tabular font-mono">{lapTimePadded(g.best)}</span>}</td>
+              <td className="tabular text-right font-mono text-[13px] text-muted">{isoDateTime(g.last, timeZone)}</td>
+              <td className="w-10 text-right">
+                <OpenMark />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -201,6 +277,7 @@ function ProgressBody({ data }: { data: Progress }) {
       )}
 
       {!few && <Sectors sessions={s} />}
+      {!few && <CornerEvolution sessions={s} simulator={data.simulator.code} />}
       <SessionList sessions={data.sessions} />
     </>
   );
@@ -231,133 +308,6 @@ function ChartCard({ title, hint, children }: { title: string; hint: string; chi
       <h2 className="text-base font-bold text-text">{title}</h2>
       <p className="mb-3 text-xs text-faint">{hint}</p>
       {children}
-    </div>
-  );
-}
-
-/* ───────────── Chart: one point per session ───────────── */
-
-type ChartSeries = { name: string; color: string; dashed?: boolean; value: (s: ProgressSession) => number | null };
-
-function SessionChart({
-  sessions,
-  series,
-  format,
-  domain,
-  mark,
-}: {
-  sessions: ProgressSession[];
-  series: ChartSeries[];
-  format: (v: number) => string;
-  domain?: [number, number];
-  mark?: (s: ProgressSession) => boolean;
-}) {
-  const router = useRouter();
-  const { timeZone } = useUnits();
-  const [hover, setHover] = useState<number | null>(null);
-  // Drawn at the real width, so the labels keep their size on a phone.
-  const box = useRef<HTMLDivElement>(null);
-  const [W, setW] = useState(640);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const H = 210;
-  const pad = { l: 78, r: 16, t: 12, b: 26 };
-  const values = series.map((se) => sessions.map(se.value));
-  const all = values.flat().filter((v): v is number => v !== null);
-  if (all.length === 0) return <p className="py-10 text-center text-sm text-faint">Sem dados suficientes nestas sessões.</p>;
-
-  let [lo, hi] = domain ?? [Math.min(...all), Math.max(...all)];
-  if (!domain) {
-    const span = hi - lo || Math.abs(hi) * 0.02 || 1;
-    lo -= span * 0.12;
-    hi += span * 0.12;
-  }
-  const n = sessions.length;
-  const x = (i: number) => (n === 1 ? (pad.l + W - pad.r) / 2 : pad.l + (i * (W - pad.l - pad.r)) / (n - 1));
-  const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (H - pad.t - pad.b);
-  const ticks = [0, 1, 2, 3].map((k) => lo + ((hi - lo) * k) / 3);
-  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor((W - pad.l - pad.r) / 56))));
-
-  return (
-    <div ref={box} className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full select-none" role="img" aria-label={series.map((s) => s.name).join(" e ")} onMouseLeave={() => setHover(null)}>
-        {ticks.map((v) => (
-          <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeDasharray="3 5" />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--text-faint)" className="tabular font-mono">
-              {format(v)}
-            </text>
-          </g>
-        ))}
-        {sessions.map((s, i) =>
-          i % labelEvery === 0 || i === n - 1 ? (
-            <text key={s.sessionId} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--text-faint)" className="tabular font-mono">
-              {shortDateTime(s.startedAt, timeZone).slice(0, 5)}
-            </text>
-          ) : null,
-        )}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="var(--border-strong)" />}
-        {series.map((se, k) => {
-          let d = "";
-          let pen = false;
-          values[k].forEach((v, i) => {
-            if (v === null) return void (pen = false);
-            d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
-            pen = true;
-          });
-          return <path key={se.name} d={d} fill="none" stroke={se.color} strokeWidth={2} strokeDasharray={se.dashed ? "5 5" : undefined} strokeLinejoin="round" />;
-        })}
-        {[...series.keys()].reverse().map((k) => {
-          const se = series[k];
-          return values[k].map((v, i) =>
-            v === null ? null : (
-              <circle
-                key={`${se.name}-${i}`}
-                cx={x(i)}
-                cy={y(v)}
-                r={hover === i ? 5 : 3.5}
-                fill={k === 0 && mark?.(sessions[i]) ? "var(--best)" : sessions[i].trackCondition === "wet" || sessions[i].trackCondition === "mixed" ? "var(--surface)" : se.color}
-                stroke={k === 0 && mark?.(sessions[i]) ? "var(--best)" : se.color}
-                strokeWidth={1.5}
-              />
-            ),
-          );
-        })}
-        {/* Wide invisible bands: hover shows the session, click opens it. */}
-        {sessions.map((s, i) => (
-          <rect
-            key={s.sessionId}
-            x={n === 1 ? pad.l : x(i) - (W - pad.l - pad.r) / (2 * (n - 1))}
-            y={0}
-            width={n === 1 ? W - pad.l - pad.r : (W - pad.l - pad.r) / (n - 1)}
-            height={H}
-            fill="transparent"
-            className="cursor-pointer"
-            onMouseEnter={() => setHover(i)}
-            onClick={() => router.push(`/sessions/${s.sessionId}`)}
-          />
-        ))}
-      </svg>
-      {hover !== null && (
-        <div
-          className="pointer-events-none absolute top-1 z-10 rounded-lg border border-border-strong bg-bg-elevated px-3 py-2 text-xs shadow-xl"
-          style={x(hover) > W / 2 ? { right: `${((W - x(hover)) / W) * 100 + 2}%` } : { left: `${(x(hover) / W) * 100 + 2}%` }}
-        >
-          <p className="tabular mb-1 font-mono text-faint">{isoDateTime(sessions[hover].startedAt, timeZone)}</p>
-          {series.map((se, k) => (
-            <p key={se.name} className="tabular font-mono" style={{ color: se.color }}>
-              {se.name}: <span className="text-text">{values[k][hover] === null ? "—" : format(values[k][hover]!)}</span>
-            </p>
-          ))}
-          {mark?.(sessions[hover]) && <p className="mt-1 text-[var(--best)]">Novo recorde pessoal</p>}
-          {sessions[hover].trackCondition && sessions[hover].trackCondition !== "dry" && <p className="mt-1 text-muted">Pista molhada</p>}
-        </div>
-      )}
     </div>
   );
 }

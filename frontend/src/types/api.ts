@@ -161,6 +161,8 @@ export type ProgressSession = {
   timedLaps: number;
   validLaps: number;
   bestLapMs: number | null;
+  /** Number of that lap in the session. */
+  bestLapNumber: number | null;
   paceLaps: number;
   paceAverageMs: number | null;
   consistencyStdDevMs: number | null;

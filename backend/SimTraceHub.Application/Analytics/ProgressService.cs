@@ -25,6 +25,8 @@ public sealed record ProgressSessionDto(
     int TimedLaps,
     int ValidLaps,
     int? BestLapMs,
+    /// <summary>Number of that lap in the session (its telemetry is what the corner evolution compares).</summary>
+    int? BestLapNumber,
     int PaceLaps,
     int? PaceAverageMs,
     double? ConsistencyStdDevMs,
@@ -118,6 +120,7 @@ public sealed class ProgressService(IAppDbContext db)
     internal static ProgressSessionDto Summarize(Guid id, DateTime startedAt, string? type, IReadOnlyList<LapRow> laps)
     {
         var valid = laps.Where(l => l.IsValid).ToList();
+        var bestLap = valid.OrderBy(l => l.Ms).ThenBy(l => l.Number).FirstOrDefault();
         var pace = valid.Where(l => l.Kind is null or Lap.PaceKind).Select(l => l.Ms).ToList();
 
         var sectorCount = valid.Select(l => l.Sectors.Length).DefaultIfEmpty(0).Max();
@@ -130,7 +133,8 @@ public sealed class ProgressService(IAppDbContext db)
         var condition = conditions.Count switch { 0 => null, 1 => conditions[0], _ => "mixed" };
 
         return new ProgressSessionDto(id, startedAt, type, laps.Count, valid.Count,
-            valid.Count > 0 ? valid.Min(l => l.Ms) : null,
+            bestLap?.Ms,
+            bestLap?.Number,
             pace.Count,
             pace.Count > 0 ? (int)pace.Average() : null,
             AnalyticsService.StdDev(pace),

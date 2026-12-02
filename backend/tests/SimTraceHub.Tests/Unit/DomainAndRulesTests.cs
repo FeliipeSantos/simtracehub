@@ -215,13 +215,14 @@ public sealed class SessionAndBatchRulesTests
             Row(3, 62_000, kind: null, sectors: [19_500, 22_000, 20_500]),
             Row(4, 58_000, valid: false, sectors: [18_000, 20_000, 20_000], cond: "wet"),
         ]);
-        Assert.Equal((4, 3, 60_000, 2, 61_000), (p.TimedLaps, p.ValidLaps, p.BestLapMs!.Value, p.PaceLaps, p.PaceAverageMs!.Value));
+        Assert.Equal((4, 3, 60_000, 2, 2, 61_000), (p.TimedLaps, p.ValidLaps, p.BestLapMs!.Value, p.BestLapNumber!.Value, p.PaceLaps, p.PaceAverageMs!.Value));
         Assert.Equal(1414.2, p.ConsistencyStdDevMs!.Value, 1);
         Assert.Equal([19_500, 21_000, 19_000], p.SectorBestMs);
         Assert.Equal(59_500, p.OptimalLapMs);
         Assert.Equal("mixed", p.TrackCondition);
 
         var none = ProgressService.Summarize(Guid.NewGuid(), DateTime.UtcNow, null, [Row(1, 70_000, valid: false, cond: null)]);
+        Assert.Null(none.BestLapNumber);
         Assert.Equal((null, null, null, null), (none.BestLapMs, none.PaceAverageMs, none.ConsistencyStdDevMs, none.TrackCondition));
     }
 
