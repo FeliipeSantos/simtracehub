@@ -175,6 +175,15 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
     return l ? lapInsights(l.trace) : [];
   }, [loaded, mainKey]);
 
+  // In the charts every lap is drawn at the place of the track of the main lap, so the cursor reads the same place on all.
+  // Memoised: it maps every sample of every compared lap, and the view renders again on every cursor move.
+  const chartLaps = useMemo(() => {
+    if (!analysis) return shown;
+    const main = shown.find((l) => l.key === mainKey);
+    const toMainX = (x: number) => (main ? interpolate(analysis.aligned[mainKey], main.trace.x, x) : x);
+    return shown.map((l) => (l.key === mainKey ? l : { ...l, trace: { ...l.trace, x: Array.from(analysis.aligned[l.key], toMainX) } }));
+  }, [shown, analysis, mainKey]);
+
   if (detail.loading && !detail.data) return <Loading />;
   if (detail.error) {
     return detail.error.status === 404 ? (
@@ -334,10 +343,6 @@ function LapDetail({ sessionId, lapNumber, addLapId }: { sessionId: string; lapN
   const toRef = (x: number) => (analysis && mainShown ? interpolate(mainShown.trace.x, analysis.aligned[mainKey], x) : x);
   const mainSegments: Segment[] = (analysis?.segments ?? []).map((g) => ({ ...g, from: toMain(g.from), to: toMain(g.to) }));
   const activeSegment = hover === null ? undefined : segmentAt(analysis?.segments ?? [], toRef(hover))?.label;
-  // In the charts every lap is drawn at the place of the track of the main lap, so the cursor reads the same place on all.
-  const chartLaps = shown.map((l) =>
-    l.key === mainKey || !analysis ? l : { ...l, trace: { ...l.trace, x: Array.from(analysis.aligned[l.key], toMain) } },
-  );
   const speedOf = toSpeed ?? ((v: number) => v);
   const speedUnit = units === "imperial" ? "mph" : "km/h";
 

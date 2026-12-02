@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nearestIndex, type ChannelId, type LapTrace } from "@/lib/lap-trace";
 import { cx } from "./ui";
 
@@ -79,70 +79,97 @@ export function TraceChart({
   const [ref, width] = useWidth<HTMLDivElement>();
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
   const [x0, x1] = domain;
-  const span = x1 - x0 || 1;
-  const toPx = (x: number) => ((x - x0) / span) * width;
-  const fromPx = (px: number) => x0 + (px / Math.max(1, width)) * span;
+  const fromPx = (px: number) => x0 + (px / Math.max(1, width)) * (x1 - x0 || 1);
 
-  // Scale per series (or per scale group), shared by all laps, from the visible part.
-  const ranges = series.map((s) => {
-    let min = Infinity;
-    let max = -Infinity;
-    for (const lap of laps) {
+  // The lap view builds the series as a new array on every render; their content only changes with the chart set or
+  // the units, so this key keeps the work below from running again on every cursor move.
+  const seriesKey = series
+    .map((s) => [s.channel, s.unit, s.color, s.dashed, s.domain?.join(","), s.scaleGroup, s.minSpan, !!s.map].join(":"))
+    .join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableSeries = useMemo(() => series, [seriesKey]);
+
+  // Extents, scales and line paths depend on the data, the zoom and the width, not on the cursor.
+  const drawn = useMemo(() => {
+    const span = x1 - x0 || 1;
+    const toPx = (x: number) => ((x - x0) / span) * width;
+
+    // Min/max of each lap and series in the visible part (also shown in the legend).
+    const extents: Extent[][] = laps.map((lap) =>
+      stableSeries.map((s) => {
+        let min = Infinity;
+        let max = -Infinity;
+        const ys = lap.trace.channels[s.channel];
+        const xs = lap.trace.x;
+        if (ys) {
+          for (let i = 0; i < xs.length; i++) {
+            if (xs[i] < x0 || xs[i] > x1) continue;
+            const raw = ys[i];
+            if (raw === null || raw === undefined || !Number.isFinite(raw)) continue;
+            const v = s.map ? s.map(raw) : raw;
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+        }
+        return { min: Number.isFinite(min) ? min : null, max: Number.isFinite(max) ? max : null };
+      }),
+    );
+
+    // Scale per series (or per scale group), shared by all laps, from the visible part.
+    const ranges = stableSeries.map((_, si) => {
+      let min = Infinity;
+      let max = -Infinity;
+      for (const e of extents) {
+        const { min: lo, max: hi } = e[si];
+        if (lo !== null && lo < min) min = lo;
+        if (hi !== null && hi > max) max = hi;
+      }
+      return [min, max] as Domain;
+    });
+    const scales = stableSeries.map((s, i) => {
+      if (s.domain) return s.domain;
+      let [min, max] = ranges[i];
+      if (s.scaleGroup) {
+        stableSeries.forEach((o, j) => {
+          if (o.scaleGroup !== s.scaleGroup) return;
+          min = Math.min(min, ranges[j][0]);
+          max = Math.max(max, ranges[j][1]);
+        });
+      }
+      if (!Number.isFinite(min)) return [0, 1] as Domain;
+      const spanY = Math.max(max - min, s.minSpan ?? 0, 2);
+      const mid = (min + max) / 2;
+      const pad = spanY * 0.08;
+      return [mid - spanY / 2 - pad, mid + spanY / 2 + pad] as Domain;
+    });
+
+    function pathFor(lap: ShownLap, s: ChartSeries, scale: Domain) {
       const ys = lap.trace.channels[s.channel];
-      if (!ys) continue;
+      if (!ys || width === 0) return "";
       const xs = lap.trace.x;
-      for (let i = 0; i < xs.length; i++) {
-        if (xs[i] < x0 || xs[i] > x1) continue;
+      const from = Math.max(0, nearestIndex(xs, x0) - 1);
+      const to = Math.min(xs.length - 1, nearestIndex(xs, x1) + 1);
+      const stride = Math.max(1, Math.floor((to - from) / (width * 2)));
+      const [lo, hi] = scale;
+      let d = "";
+      let pen = false;
+      for (let i = from; i <= to; i += stride) {
         const raw = ys[i];
-        if (raw === null || raw === undefined || !Number.isFinite(raw)) continue;
+        if (raw === null || raw === undefined || !Number.isFinite(raw)) {
+          pen = false;
+          continue;
+        }
         const v = s.map ? s.map(raw) : raw;
-        if (v < min) min = v;
-        if (v > max) max = v;
+        const px = toPx(xs[i]).toFixed(1);
+        const py = (HEIGHT - 4 - ((v - lo) / (hi - lo)) * (HEIGHT - 8)).toFixed(1);
+        d += `${pen ? "L" : "M"}${px} ${py}`;
+        pen = true;
       }
+      return d;
     }
-    return [min, max] as Domain;
-  });
-  const scales = series.map((s, i) => {
-    if (s.domain) return s.domain;
-    let [min, max] = ranges[i];
-    if (s.scaleGroup) {
-      series.forEach((o, j) => {
-        if (o.scaleGroup !== s.scaleGroup) return;
-        min = Math.min(min, ranges[j][0]);
-        max = Math.max(max, ranges[j][1]);
-      });
-    }
-    if (!Number.isFinite(min)) return [0, 1] as Domain;
-    const spanY = Math.max(max - min, s.minSpan ?? 0, 2);
-    const mid = (min + max) / 2;
-    const pad = spanY * 0.08;
-    return [mid - spanY / 2 - pad, mid + spanY / 2 + pad] as Domain;
-  });
 
-  function pathFor(lap: ShownLap, s: ChartSeries, scale: Domain) {
-    const ys = lap.trace.channels[s.channel];
-    if (!ys || width === 0) return "";
-    const xs = lap.trace.x;
-    const from = Math.max(0, nearestIndex(xs, x0) - 1);
-    const to = Math.min(xs.length - 1, nearestIndex(xs, x1) + 1);
-    const stride = Math.max(1, Math.floor((to - from) / (width * 2)));
-    const [lo, hi] = scale;
-    let d = "";
-    let pen = false;
-    for (let i = from; i <= to; i += stride) {
-      const raw = ys[i];
-      if (raw === null || raw === undefined || !Number.isFinite(raw)) {
-        pen = false;
-        continue;
-      }
-      const v = s.map ? s.map(raw) : raw;
-      const px = toPx(xs[i]).toFixed(1);
-      const py = (HEIGHT - 4 - ((v - lo) / (hi - lo)) * (HEIGHT - 8)).toFixed(1);
-      d += `${pen ? "L" : "M"}${px} ${py}`;
-      pen = true;
-    }
-    return d;
-  }
+    return { extents, paths: laps.map((lap) => stableSeries.map((s, si) => pathFor(lap, s, scales[si]))) };
+  }, [laps, stableSeries, x0, x1, width, HEIGHT]);
 
   function localX(e: React.MouseEvent) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -190,7 +217,7 @@ export function TraceChart({
               series.map((s, si) => (
                 <path
                   key={`${lap.key}-${s.channel}`}
-                  d={pathFor(lap, s, scales[si])}
+                  d={drawn.paths[li][si]}
                   fill="none"
                   stroke={s.color ?? lap.color}
                   strokeOpacity={1}
@@ -214,11 +241,11 @@ export function TraceChart({
         )}
       </div>
       <div className="space-y-1 border-t border-white/5 bg-[rgba(30,30,31,0.95)] px-[13.6px] py-[6.4px]">
-        {laps.map((lap) =>
+        {laps.map((lap, li) =>
           legendLayout === "grouped" ? (
-            <GroupedLegend key={lap.key} lap={lap} series={series} domain={domain} hover={hover} />
+            <GroupedLegend key={lap.key} lap={lap} series={series} extents={drawn.extents[li]} hover={hover} />
           ) : (
-            <LegendRow key={lap.key} lap={lap} series={series} domain={domain} hover={hover} />
+            <LegendRow key={lap.key} lap={lap} series={series} extents={drawn.extents[li]} hover={hover} />
           ),
         )}
         {extra}
@@ -289,26 +316,14 @@ export function ChartStack({
   );
 }
 
-/** Value at the cursor and min/max of the visible part, for one lap and one series. */
-function seriesStats(lap: ShownLap, s: ChartSeries, domain: Domain, hover: number | null) {
-  const xs = lap.trace.x;
-  const ys = lap.trace.channels[s.channel];
-  let min = Infinity;
-  let max = -Infinity;
-  if (ys) {
-    for (let i = 0; i < xs.length; i++) {
-      if (xs[i] < domain[0] || xs[i] > domain[1]) continue;
-      const raw = ys[i];
-      if (raw === null || raw === undefined || !Number.isFinite(raw)) continue;
-      const v = s.map ? s.map(raw) : raw;
-      min = Math.min(min, v);
-      max = Math.max(max, v);
-    }
-  }
-  const idx = hover !== null ? nearestIndex(xs, hover) : -1;
-  const rawAt = idx >= 0 ? ys?.[idx] : null;
-  const at = rawAt !== null && rawAt !== undefined && Number.isFinite(rawAt) ? (s.map ? s.map(rawAt) : rawAt) : null;
-  return { at, min: Number.isFinite(min) ? min : null, max: Number.isFinite(max) ? max : null };
+/** Min and max of one lap and series in the visible part. */
+type Extent = { min: number | null; max: number | null };
+
+/** Value of one lap and series at the cursor. */
+function valueAt(lap: ShownLap, s: ChartSeries, hover: number | null) {
+  const idx = hover !== null ? nearestIndex(lap.trace.x, hover) : -1;
+  const raw = idx >= 0 ? lap.trace.channels[s.channel]?.[idx] : null;
+  return raw !== null && raw !== undefined && Number.isFinite(raw) ? (s.map ? s.map(raw) : raw) : null;
 }
 
 /** Coloured label chip (tyre position). */
@@ -324,7 +339,7 @@ export function SeriesChip({ label, color, title }: { label: string; color: stri
   );
 }
 
-function GroupedLegend({ lap, series, domain, hover }: { lap: ShownLap; series: ChartSeries[]; domain: Domain; hover: number | null }) {
+function GroupedLegend({ lap, series, extents, hover }: { lap: ShownLap; series: ChartSeries[]; extents: Extent[]; hover: number | null }) {
   const v = (n: number | null, s: ChartSeries) => (n === null ? "—" : `${fmt(n, s.decimals)}${s.unit}`);
   return (
     <div className="font-mono">
@@ -333,8 +348,8 @@ function GroupedLegend({ lap, series, domain, hover }: { lap: ShownLap; series: 
         {lap.label}:
       </p>
       <div className="mt-1 grid grid-cols-[repeat(auto-fill,217px)] gap-y-px">
-        {series.map((s) => {
-          const st = seriesStats(lap, s, domain, hover);
+        {series.map((s, si) => {
+          const st = { ...extents[si], at: valueAt(lap, s, hover) };
           return (
             <span key={s.channel} className="flex h-5 items-center gap-1 whitespace-nowrap">
               <span
@@ -358,31 +373,16 @@ function GroupedLegend({ lap, series, domain, hover }: { lap: ShownLap; series: 
   );
 }
 
-function LegendRow({ lap, series, domain, hover }: { lap: ShownLap; series: ChartSeries[]; domain: Domain; hover: number | null }) {
-  const xs = lap.trace.x;
-  const idx = hover !== null ? nearestIndex(xs, hover) : -1;
+function LegendRow({ lap, series, extents, hover }: { lap: ShownLap; series: ChartSeries[]; extents: Extent[]; hover: number | null }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.76rem] leading-[1.35]" style={{ color: lap.color }}>
       <span className="inline-flex items-center gap-1.5 font-semibold">
         <span className="h-2 w-2 rounded-full" style={{ background: lap.color }} />
         {lap.label}:
       </span>
-      {series.map((s) => {
-        const ys = lap.trace.channels[s.channel];
-        let min = Infinity;
-        let max = -Infinity;
-        if (ys) {
-          for (let i = 0; i < xs.length; i++) {
-            if (xs[i] < domain[0] || xs[i] > domain[1]) continue;
-            const raw = ys[i];
-            if (raw === null || raw === undefined || !Number.isFinite(raw)) continue;
-            const v = s.map ? s.map(raw) : raw;
-            min = Math.min(min, v);
-            max = Math.max(max, v);
-          }
-        }
-        const rawAt = idx >= 0 ? ys?.[idx] : null;
-        const at = rawAt !== null && rawAt !== undefined ? (s.map ? s.map(rawAt) : rawAt) : null;
+      {series.map((s, si) => {
+        const { min, max } = extents[si];
+        const at = valueAt(lap, s, hover);
         const color = s.color ?? lap.color;
         return (
           <span key={s.channel} className="inline-flex items-center gap-1.5" style={{ color }}>
@@ -391,8 +391,8 @@ function LegendRow({ lap, series, domain, hover }: { lap: ShownLap; series: Char
               {fmt(at, s.decimals) ?? "---"}
               {s.unit}
             </span>
-            <Pill label="Min" value={Number.isFinite(min) ? `${fmt(min, s.decimals)}${s.unit}` : "—"} />
-            <Pill label="Max" value={Number.isFinite(max) ? `${fmt(max, s.decimals)}${s.unit}` : "—"} />
+            <Pill label="Min" value={min !== null ? `${fmt(min, s.decimals)}${s.unit}` : "—"} />
+            <Pill label="Max" value={max !== null ? `${fmt(max, s.decimals)}${s.unit}` : "—"} />
           </span>
         );
       })}
