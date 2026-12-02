@@ -38,6 +38,8 @@ Todos os erros seguem o RFC 7807 (`application/problem+json`), com `code` e `cor
 | POST | `/auth/login` | — | Retorna access e refresh token |
 | POST | `/auth/refresh` | — | Rotaciona o refresh token |
 | POST | `/auth/logout` | — | Revoga a família do refresh token |
+| GET | `/analytics/progress/combos` | Usuário | Pistas e carros com voltas cronometradas, os mais pilotados primeiro |
+| GET | `/analytics/progress?track=&car=` | Usuário | Evolução numa pista com um carro: uma linha por sessão (melhor volta, ritmo, consistência, volta ideal, setores, recorde) |
 | GET/PATCH | `/users/me` | Usuário | Perfil e preferências (`displayName`, `units`, `timeZone`, `accentColor`: green, blue, indigo, purple, pink, red, orange ou yellow) |
 | POST | `/users/me/password` | Usuário | Troca a senha e revoga as sessões |
 | GET | `/subscriptions/me` | Usuário | Plano, limites e uso |

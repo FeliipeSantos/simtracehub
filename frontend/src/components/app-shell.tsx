@@ -24,6 +24,11 @@ const TELEMETRY: NavItem[] = [
     short: "Ranking",
     icon: <path d="M5 2.5h8v4a4 4 0 0 1-8 0z M5 4H2.5v1.5A2.5 2.5 0 0 0 5 8 M13 4h2.5v1.5A2.5 2.5 0 0 1 13 8 M9 10.5V13 M6 15.5h6" {...stroke} />,
   },
+  {
+    href: "/progress",
+    label: "Evolução",
+    icon: <path d="M2.5 15.5h13M4 12l3.5-3.5 2.5 2 4.5-5.5M11.5 5h3v3" {...stroke} />,
+  },
 ];
 
 const PROFILE: NavItem = {

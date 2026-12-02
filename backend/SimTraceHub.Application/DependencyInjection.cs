@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<SharedLapsService>();
         services.AddScoped<LeaderboardsService>();
         services.AddScoped<ProfileStatsService>();
+        services.AddScoped<ProgressService>();
         return services;
     }
 }

@@ -42,6 +42,38 @@ public sealed class AuthTests(ApiFixture api)
     }
 
     [IntegrationFact]
+    public async Task Progress_follows_the_sessions_of_a_track_and_car()
+    {
+        var (user, _) = await api.NewUserAsync();
+        var (device, _) = await api.NewDeviceAsync(user);
+        // Three sessions on the same track and car, best laps 61.0 s, 60.5 s and 60.8 s; the second one is a new record.
+        int[] firstLap = [61_000, 60_500, 60_800];
+        for (var k = 0; k < 3; k++)
+        {
+            var b = ApiFixture.Batch(laps: 3, samplesPerLap: 5, start: DateTime.UtcNow.AddDays(k - 5));
+            for (var i = 0; i < 3; i++) (b.Laps![i].LapTimeMs, b.Laps[i].SectorTimesMs, b.Laps[i].Kind) = (firstLap[k] + i * 1000, null, "pace");
+            b.SessionCompleted = true;
+            Assert.Equal(HttpStatusCode.Created, (await device.PostAsync("/api/v1/ingestion/batches", ApiFixture.JsonBody(b, out _))).StatusCode);
+        }
+        // Someone else on the same track and car does not count.
+        var (other, _) = await api.NewUserAsync();
+        var (otherDevice, _) = await api.NewDeviceAsync(other);
+        await otherDevice.PostAsync("/api/v1/ingestion/batches", ApiFixture.JsonBody(ApiFixture.Batch(laps: 2, samplesPerLap: 5), out _));
+
+        var combos = (await user.GetFromJsonAsync<List<ProgressComboDto>>("/api/v1/analytics/progress/combos", Json))!;
+        var combo = Assert.Single(combos);
+        Assert.Equal((3, 60_500), (combo.Sessions, combo.BestLapMs!.Value));
+
+        var p = (await user.GetFromJsonAsync<ProgressDto>($"/api/v1/analytics/progress?track={combo.Track.Id}&car={combo.Car.Id}", Json))!;
+        Assert.Equal(firstLap, p.Sessions.Select(s => s.BestLapMs!.Value));
+        Assert.Equal([true, true, false], p.Sessions.Select(s => s.IsRecord));
+        Assert.Equal((62_000, 1000.0, "dry"), (p.Sessions[0].PaceAverageMs!.Value, p.Sessions[0].ConsistencyStdDevMs!.Value, p.Sessions[0].TrackCondition));
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await other.GetAsync($"/api/v1/analytics/progress?track={combo.Track.Id}&car={Guid.NewGuid()}")).StatusCode);
+    }
+
+    [IntegrationFact]
     public async Task Register_login_and_me()
     {
         var client = api.Client();

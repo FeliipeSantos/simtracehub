@@ -150,6 +150,29 @@ export type SessionAnalytics = {
   paceTrendMsPerLap: number | null;
 };
 
+/** A track + car with timed laps (evolution page). */
+export type ProgressCombo = { simulator: CatalogRef; track: CatalogRef; car: CatalogRef; sessions: number; bestLapMs: number | null; lastSessionAt: string };
+
+/** One session of the evolution; pace and consistency as on the session page. */
+export type ProgressSession = {
+  sessionId: string;
+  startedAt: string;
+  sessionType: string | null;
+  timedLaps: number;
+  validLaps: number;
+  bestLapMs: number | null;
+  paceLaps: number;
+  paceAverageMs: number | null;
+  consistencyStdDevMs: number | null;
+  optimalLapMs: number | null;
+  sectorBestMs: (number | null)[];
+  trackCondition: "dry" | "wet" | "mixed" | null;
+  /** The best lap beat every earlier session. */
+  isRecord: boolean;
+};
+
+export type Progress = { simulator: CatalogRef; track: CatalogRef; car: CatalogRef; sessions: ProgressSession[] };
+
 export type LeaderboardEntry = {
   simulator: CatalogRef;
   track: CatalogRef;

@@ -221,7 +221,7 @@ public sealed class IngestionController(IngestionService ingestion, IOptions<Ing
 [Route("api/v1/analytics")]
 [Authorize(Policy = Policies.User)]
 [Produces("application/json")]
-public sealed class AnalyticsController(AnalyticsService analytics) : ControllerBase
+public sealed class AnalyticsController(AnalyticsService analytics, ProgressService progress) : ControllerBase
 {
     [HttpGet("dashboard")]
     public async Task<ActionResult<DashboardDto>> Dashboard(CancellationToken ct) =>
@@ -235,6 +235,16 @@ public sealed class AnalyticsController(AnalyticsService analytics) : Controller
     [HttpGet("leaderboards")]
     public async Task<ActionResult<IReadOnlyList<LeaderboardEntryDto>>> Leaderboards([FromQuery] string? simulator, CancellationToken ct) =>
         Ok(await analytics.GetLeaderboardAsync(User.RequireUserId(), simulator, ct));
+
+    /// <summary>Tracks and cars with timed laps, the most driven first.</summary>
+    [HttpGet("progress/combos")]
+    public async Task<ActionResult<IReadOnlyList<ProgressComboDto>>> ProgressCombos(CancellationToken ct) =>
+        Ok(await progress.CombosAsync(User.RequireUserId(), ct));
+
+    /// <summary>Evolution on a track with a car, one entry per session with timed laps, oldest first.</summary>
+    [HttpGet("progress")]
+    public async Task<ActionResult<ProgressDto>> Progress([FromQuery] Guid track, [FromQuery] Guid car, CancellationToken ct) =>
+        Ok(await progress.GetAsync(User.RequireUserId(), track, car, ct));
 }
 
 /// <summary>Comparison module.</summary>

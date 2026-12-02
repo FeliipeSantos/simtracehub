@@ -204,6 +204,28 @@ public sealed class SessionAndBatchRulesTests
     }
 
     [Fact]
+    public void Progress_summary_uses_clean_pace_laps_and_clean_sectors()
+    {
+        ProgressService.LapRow Row(int n, int ms, bool valid = true, string? kind = "pace", int[]? sectors = null, string? cond = "dry") =>
+            new(n, ms, valid, kind, sectors ?? [], cond);
+        var p = ProgressService.Summarize(Guid.NewGuid(), DateTime.UtcNow, "practice",
+        [
+            Row(1, 75_000, kind: "out", sectors: [25_000, 25_000, 25_000]),
+            Row(2, 60_000, sectors: [20_000, 21_000, 19_000]),
+            Row(3, 62_000, kind: null, sectors: [19_500, 22_000, 20_500]),
+            Row(4, 58_000, valid: false, sectors: [18_000, 20_000, 20_000], cond: "wet"),
+        ]);
+        Assert.Equal((4, 3, 60_000, 2, 61_000), (p.TimedLaps, p.ValidLaps, p.BestLapMs!.Value, p.PaceLaps, p.PaceAverageMs!.Value));
+        Assert.Equal(1414.2, p.ConsistencyStdDevMs!.Value, 1);
+        Assert.Equal([19_500, 21_000, 19_000], p.SectorBestMs);
+        Assert.Equal(59_500, p.OptimalLapMs);
+        Assert.Equal("mixed", p.TrackCondition);
+
+        var none = ProgressService.Summarize(Guid.NewGuid(), DateTime.UtcNow, null, [Row(1, 70_000, valid: false, cond: null)]);
+        Assert.Equal((null, null, null, null), (none.BestLapMs, none.PaceAverageMs, none.ConsistencyStdDevMs, none.TrackCondition));
+    }
+
+    [Fact]
     public void Session_window_grows_with_new_data()
     {
         var start = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);

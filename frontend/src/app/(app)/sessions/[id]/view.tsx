@@ -77,6 +77,9 @@ export function SessionDetailView() {
           <ButtonLink href={leaderboardHref} variant={timedLaps.length > 1 ? "outline" : "primary"}>
             Classificações
           </ButtonLink>
+          <ButtonLink href={`/progress?track=${s.track.id}&car=${s.car.id}`} variant="outline">
+            Evolução
+          </ButtonLink>
         </div>
       </div>
 

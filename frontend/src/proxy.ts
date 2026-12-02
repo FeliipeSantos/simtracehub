@@ -3,7 +3,7 @@ import { registrationEnabled } from "@/lib/server/registration";
 
 // Optimistic route protection only: real authorization happens in the API on every call.
 const SESSION_HINT_COOKIE = "sth_session";
-const APP_PREFIXES = ["/dashboard", "/sessions", "/leaderboards", "/laps", "/compare", "/profile", "/devices", "/settings", "/download-agent"];
+const APP_PREFIXES = ["/dashboard", "/sessions", "/leaderboards", "/progress", "/laps", "/compare", "/profile", "/devices", "/settings", "/download-agent"];
 const AUTH_PAGES = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
@@ -34,6 +34,7 @@ export const config = {
     "/dashboard/:path*",
     "/sessions/:path*",
     "/leaderboards/:path*",
+    "/progress/:path*",
     "/laps/:path*",
     "/compare/:path*",
     "/profile/:path*",
