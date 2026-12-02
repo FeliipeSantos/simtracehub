@@ -22,6 +22,7 @@ public sealed class UserService(IAppDbContext db, IPasswordHasher hasher, TimePr
                 user.SetPreferences(request.Units ?? user.Units, request.TimeZone ?? user.TimeZone);
             if (request.ShareLaps is { } share) user.SetLapSharing(share);
             if (request.Country is not null) user.SetCountry(request.Country);
+            if (request.AccentColor is not null) user.SetAccentColor(request.AccentColor);
             user.SetEmailPreferences(request.EmailSystem, request.EmailPersonal);
         }
         catch (DomainException ex)

@@ -31,6 +31,7 @@ public sealed class AuthService(
             .Require(!string.IsNullOrWhiteSpace(request.DisplayName)
                      && request.DisplayName.Trim().Length is >= User.DisplayNameMinLength and <= User.DisplayNameMaxLength,
                 "displayName", $"Display name must have between {User.DisplayNameMinLength} and {User.DisplayNameMaxLength} characters.")
+            .Require(User.IsValidCountry(request.Country), "country", "Country must be a two-letter ISO code.")
             .ThrowIfInvalid();
 
         var normalized = User.NormalizeEmail(request.Email);
@@ -39,6 +40,7 @@ public sealed class AuthService(
 
         var now = clock.GetUtcNow().UtcDateTime;
         var user = User.Create(request.Email, request.DisplayName, hasher.Hash(request.Password));
+        user.SetCountry(request.Country);
         user.RecordLogin(now);
         db.Users.Add(user);
         db.Subscriptions.Add(Subscription.StartFree(user.Id, now));

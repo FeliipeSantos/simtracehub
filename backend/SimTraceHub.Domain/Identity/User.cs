@@ -45,6 +45,23 @@ public sealed class User : AuditableEntity
     public bool EmailSystem { get; private set; } = true;
     public bool EmailPersonal { get; private set; } = true;
 
+    /// <summary>Colours a driver can choose for the site. The first one is the default.</summary>
+    public static readonly IReadOnlyList<string> AccentColors = ["green", "blue", "indigo", "purple", "pink", "red", "orange", "yellow"];
+
+    /// <summary>Highlight colour of the site for this driver: one of <see cref="AccentColors"/>.</summary>
+    public string AccentColor { get; private set; } = "green";
+
+    public void SetAccentColor(string color)
+    {
+        if (!AccentColors.Contains(color))
+            throw new DomainException("invalid_accent_color", "Unknown accent color.");
+        AccentColor = color;
+    }
+
+    /// <summary>Two letters, or nothing at all (the country is optional).</summary>
+    public static bool IsValidCountry(string? country) =>
+        string.IsNullOrWhiteSpace(country) || (country.Trim() is { Length: 2 } code && code.All(char.IsAsciiLetter));
+
     public void SetCountry(string? country)
     {
         if (string.IsNullOrWhiteSpace(country))
@@ -52,10 +69,9 @@ public sealed class User : AuditableEntity
             Country = null;
             return;
         }
-        var code = country.Trim().ToUpperInvariant();
-        if (code.Length != 2 || !code.All(char.IsAsciiLetterUpper))
+        if (!IsValidCountry(country))
             throw new DomainException("invalid_country", "Country must be a two-letter ISO code.");
-        Country = code;
+        Country = country.Trim().ToUpperInvariant();
     }
 
     public void SetEmailPreferences(bool? system, bool? personal)

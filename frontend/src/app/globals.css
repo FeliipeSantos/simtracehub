@@ -19,9 +19,11 @@
   --accent: #ededed;
   --accent-strong: #ffffff;
   --accent-soft: rgba(237, 237, 237, 0.08);
-  /* Product identity (logo only) */
+  /* Highlight colour (logo, marks, active items); the driver can change it in the settings */
   --brand: #2dd4bf;
   --danger: #e5484d;
+  /* Bar of a lap that is not clean */
+  --lap-bad: var(--danger);
   --warning: #f5a524;
   --success: #4cc38a;
   --series-1: #f5a524;
@@ -33,6 +35,44 @@
   /* System fonts: Segoe UI / SF for text, Consolas / SF Mono for times and numbers */
   --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Highlight colour the driver chose in the settings (lib/accent.ts). Also used by the swatches of that card. */
+[data-accent="green"] {
+  --brand: #2dd4bf;
+}
+
+[data-accent="blue"] {
+  --brand: #38a8f8;
+}
+
+[data-accent="indigo"] {
+  --brand: #818cf8;
+}
+
+[data-accent="purple"] {
+  --brand: #b47cff;
+}
+
+[data-accent="pink"] {
+  --brand: #f472b6;
+}
+
+[data-accent="red"] {
+  --brand: #ff5a5f;
+}
+
+[data-accent="orange"] {
+  --brand: #fb8c3c;
+}
+
+[data-accent="yellow"] {
+  --brand: #f2c94c;
+}
+
+/* With a red highlight, a red bar would look like a clean lap. */
+[data-accent="red"] {
+  --lap-bad: rgba(237, 237, 237, 0.28);
 }
 
 @theme inline {
@@ -86,7 +126,7 @@ body {
 /* Every page of the app: fine grid with the brand glow on top. */
 .app-bg {
   background-image:
-    radial-gradient(ellipse 60% 320px at 50% 0, rgba(45, 212, 191, 0.13), transparent),
+    radial-gradient(ellipse 60% 320px at 50% 0, color-mix(in srgb, var(--brand) 13%, transparent), transparent),
     linear-gradient(rgba(237, 237, 237, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(237, 237, 237, 0.03) 1px, transparent 1px);
   background-size: 100% 100%, 32px 32px, 32px 32px;
@@ -207,8 +247,8 @@ body {
   }
 
   .fx-tab[data-on="brand"] {
-    border-color: rgba(45, 212, 191, 0.4);
-    background: rgba(45, 212, 191, 0.14);
+    border-color: color-mix(in srgb, var(--brand) 40%, transparent);
+    background: color-mix(in srgb, var(--brand) 14%, transparent);
     color: var(--brand);
   }
 

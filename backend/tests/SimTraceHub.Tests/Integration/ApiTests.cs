@@ -46,7 +46,7 @@ public sealed class AuthTests(ApiFixture api)
     {
         var client = api.Client();
         var email = $"a{Guid.NewGuid():N}@example.test";
-        var reg = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, "Password12345", "Driver One"));
+        var reg = await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, "Password12345", "Driver One", "br"));
         Assert.Equal(HttpStatusCode.Created, reg.StatusCode);
 
         var login = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(email.ToUpperInvariant(), "Password12345"));
@@ -57,6 +57,7 @@ public sealed class AuthTests(ApiFixture api)
         var me = await client.GetFromJsonAsync<UserDto>("/api/v1/users/me", Json);
         Assert.Equal(email, me!.Email);
         Assert.Equal("Driver One", me.DisplayName);
+        Assert.Equal("BR", me.Country);
     }
 
     [IntegrationFact]
@@ -66,6 +67,8 @@ public sealed class AuthTests(ApiFixture api)
         var email = $"b{Guid.NewGuid():N}@example.test";
         Assert.Equal(HttpStatusCode.BadRequest,
             (await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, "weak", "Driver"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, "Password12345", "Driver", "Brasil"))).StatusCode);
         Assert.Equal(HttpStatusCode.Created,
             (await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, "Password12345", "Driver"))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
@@ -551,6 +554,10 @@ public sealed class ProfileTests(ApiFixture api)
         var updated = (await (await user.PatchAsJsonAsync("/api/v1/users/me", new { country = "br", emailSystem = false }, Json))
             .Content.ReadFromJsonAsync<UserDto>(Json))!;
         Assert.Equal(("BR", false, true), (updated.Country, updated.EmailSystem, updated.EmailPersonal));
+        Assert.Equal("green", updated.AccentColor);
+        var red = (await (await user.PatchAsJsonAsync("/api/v1/users/me", new { accentColor = "red" }, Json)).Content.ReadFromJsonAsync<UserDto>(Json))!;
+        Assert.Equal(("red", "BR"), (red.AccentColor, red.Country));
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PatchAsJsonAsync("/api/v1/users/me", new { accentColor = "#ff0000" }, Json)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await user.PatchAsJsonAsync("/api/v1/users/me", new { country = "Brasil" }, Json)).StatusCode);
         Assert.Null((await (await user.PatchAsJsonAsync("/api/v1/users/me", new { country = "" }, Json)).Content.ReadFromJsonAsync<UserDto>(Json))!.Country);
 

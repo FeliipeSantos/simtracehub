@@ -27,6 +27,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.PasswordHash).HasMaxLength(512).IsRequired();
         b.Property(x => x.Units).HasMaxLength(16).IsRequired();
         b.Property(x => x.TimeZone).HasMaxLength(64).IsRequired();
+        b.Property(x => x.AccentColor).HasMaxLength(16).IsRequired().HasDefaultValue("green");
     }
 }
 

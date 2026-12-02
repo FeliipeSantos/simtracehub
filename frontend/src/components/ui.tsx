@@ -170,16 +170,22 @@ export function Field({
   );
 }
 
-export function Select({ label, children, ...rest }: ComponentProps<"select"> & { label: string }) {
+export function Select({ label, error, children, ...rest }: ComponentProps<"select"> & { label: string; error?: string }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm text-muted">{label}</span>
       <select
         {...rest}
-        className="min-h-11 w-full rounded-[10px] border border-border-strong bg-[rgba(237,237,237,0.03)] px-3.5 py-2.5 text-base text-text outline-none focus:border-accent"
+        aria-invalid={!!error}
+        className={cx(
+          // Opaque background: the list the browser opens takes its colour from it.
+          "min-h-11 w-full rounded-[10px] border bg-surface-2 px-3.5 py-2.5 text-base text-text outline-none",
+          error ? "border-danger" : "border-border-strong focus:border-accent",
+        )}
       >
         {children}
       </select>
+      {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
     </label>
   );
 }

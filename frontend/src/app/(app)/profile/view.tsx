@@ -99,7 +99,7 @@ function memberSince(iso: string, timeZone: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-const CATEGORY_COLORS = { game: "#ededed", track: "#4cc38a", car: "#c46bff" } as const;
+const CATEGORY_COLORS = { game: "#ededed", track: "var(--brand)", car: "#c46bff" } as const;
 
 function ProfileTab({ user }: { user: UserDto }) {
   const params = useSearchParams();
@@ -115,7 +115,7 @@ function ProfileTab({ user }: { user: UserDto }) {
       <section className="fx-card mb-8 p-[22px]">
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex min-w-0 flex-[1_1_320px] items-center gap-4">
-            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-brand/50 bg-surface-2 text-[28px] font-bold text-text shadow-[0_0_0_4px_rgba(45,212,191,0.08)]">
+            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-2 border-brand/50 bg-surface-2 text-[28px] font-bold text-text shadow-[0_0_0_4px_color-mix(in_srgb,_var(--brand)_8%,_transparent)]">
               {user.displayName.trim().charAt(0).toUpperCase() || "?"}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">

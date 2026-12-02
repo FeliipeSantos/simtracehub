@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoMark } from "@/components/ui";
 import { AuthForm } from "../auth-form";
 
 export const metadata: Metadata = { title: "Criar conta" };
@@ -7,8 +8,11 @@ export const metadata: Metadata = { title: "Criar conta" };
 export default function RegisterPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold">Criar conta</h1>
-      <p className="mb-6 mt-1 text-sm text-muted">Comece no plano Free. Sem cartão de crédito.</p>
+      <div className="mb-7 text-center">
+        <LogoMark className="mx-auto mb-4 h-9 w-9" color="var(--brand)" />
+        <h1 className="text-[28px] leading-tight font-bold">Cadastrar-se</h1>
+        <p className="mt-2 text-[15px] text-muted">Junte-se ao sistema de telemetria SimTraceHub</p>
+      </div>
       <Suspense>
         <AuthForm mode="register" />
       </Suspense>

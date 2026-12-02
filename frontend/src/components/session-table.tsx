@@ -30,7 +30,7 @@ function LapBars({ total, clean }: { total: number; clean: number }) {
   return (
     <span className="inline-flex gap-[3px]" aria-hidden>
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cx("h-1.5 w-2.5 rounded-[2px]", i < clean ? "bg-brand" : "bg-danger")} />
+        <span key={i} className={cx("h-1.5 w-2.5 rounded-[2px]", i < clean ? "bg-brand" : "bg-[var(--lap-bad)]")} />
       ))}
     </span>
   );

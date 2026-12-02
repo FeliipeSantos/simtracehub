@@ -2,7 +2,7 @@ using SimTraceHub.Domain.Identity;
 
 namespace SimTraceHub.Application.Identity;
 
-public sealed record RegisterRequest(string Email, string Password, string DisplayName);
+public sealed record RegisterRequest(string Email, string Password, string DisplayName, string? Country = null);
 
 public sealed record LoginRequest(string Email, string Password);
 
@@ -11,11 +11,12 @@ public sealed record RefreshRequest(string RefreshToken);
 public sealed record LogoutRequest(string RefreshToken);
 
 public sealed record UserDto(Guid Id, string Email, string DisplayName, string Role, string Units, string TimeZone,
-    DateTime CreatedAt, DateTime? LastLoginAt, bool ShareLaps, string? Country, bool EmailSystem, bool EmailPersonal)
+    DateTime CreatedAt, DateTime? LastLoginAt, bool ShareLaps, string? Country, bool EmailSystem, bool EmailPersonal,
+    string AccentColor)
 {
     public static UserDto From(User u) =>
         new(u.Id, u.Email, u.DisplayName, u.Role.ToString().ToLowerInvariant(), u.Units, u.TimeZone, u.CreatedAt, u.LastLoginAt, u.ShareLaps,
-            u.Country, u.EmailSystem, u.EmailPersonal);
+            u.Country, u.EmailSystem, u.EmailPersonal, u.AccentColor);
 }
 
 public sealed record AuthResult(string AccessToken, DateTime AccessTokenExpiresAt, string RefreshToken,
@@ -23,7 +24,7 @@ public sealed record AuthResult(string AccessToken, DateTime AccessTokenExpiresA
 
 /// <summary>Partial update: null keeps the current value. <c>Country</c> = "" clears it.</summary>
 public sealed record UpdateProfileRequest(string? DisplayName, string? Units, string? TimeZone, bool? ShareLaps = null, string? Country = null,
-    bool? EmailSystem = null, bool? EmailPersonal = null);
+    bool? EmailSystem = null, bool? EmailPersonal = null, string? AccentColor = null);
 
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 

@@ -53,7 +53,7 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-const ONLINE_DOT = "h-[7px] w-[7px] rounded-full bg-brand shadow-[0_0_8px_var(--brand)]";
+const ONLINE_DOT = "h-[7px] w-[7px] rounded-full bg-success shadow-[0_0_8px_var(--success)]";
 
 type LinkProps = { item: NavItem; compact: boolean; onNavigate: () => void; extra?: ReactNode };
 
@@ -169,7 +169,6 @@ export function AppShell({ children, footer, version }: { children: ReactNode; f
         {TELEMETRY.map((i) => (
           <Item key={i.href} item={i} compact={false} onNavigate={close} />
         ))}
-        <p className="px-3 pt-[18px] pb-1.5 font-mono text-[10px] tracking-[2px] text-faint">CONTA</p>
         <Item item={PROFILE} compact={false} onNavigate={close} />
         <Item item={DOWNLOAD} compact={false} onNavigate={close} extra={version} />
       </div>
@@ -223,7 +222,7 @@ export function AppShell({ children, footer, version }: { children: ReactNode; f
     </nav>
   );
 
-  const side = "bg-[radial-gradient(ellipse_120%_180px_at_0_0,rgba(45,212,191,0.10),transparent)] bg-[#161617]";
+  const side = "bg-[radial-gradient(ellipse_120%_180px_at_0_0,color-mix(in_srgb,_var(--brand)_10%,_transparent),transparent)] bg-[#161617]";
 
   return (
     <div className={cx("min-h-screen lg:grid", compact ? "lg:grid-cols-[80px_minmax(0,1fr)]" : "lg:grid-cols-[264px_minmax(0,1fr)]")}>

@@ -207,13 +207,13 @@ async function DownloadAgent() {
       {/* Download hero */}
       <div
         className="fx-card mb-6 p-7"
-        style={{ background: "linear-gradient(160deg, rgba(45,212,191,0.10), var(--surface) 55%)", borderColor: "rgba(45,212,191,0.3)" }}
+        style={{ background: "linear-gradient(160deg, color-mix(in srgb, var(--brand) 10%, transparent), var(--surface) 55%)", borderColor: "color-mix(in srgb, var(--brand) 30%, transparent)" }}
       >
         <div className="grid items-center gap-6 p-2 min-[992px]:grid-cols-[2fr_1fr]">
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-[#4cc38a]">
-                <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#4cc38a]" />
+              <span className="inline-flex items-center rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-brand">
+                <span className="mr-1 inline-block h-2 w-2 rounded-full bg-brand" />
                 Versão mais recente
               </span>
               <span className="inline-block rounded-md border border-[rgba(237,237,237,0.16)] px-2 py-0.5 text-xs leading-3 text-[#c46bff]">
@@ -297,7 +297,7 @@ async function DownloadAgent() {
         <Step n={2} color="#c46bff" soft="rgba(237, 237, 237, 0.06)" title="Roda discreto na bandeja">
           O agente fica na bandeja do sistema do Windows e espera em segundo plano até um simulador compatível começar a enviar dados.
         </Step>
-        <Step n={3} color="#4cc38a" soft="rgba(76, 195, 138, 0.15)" title="Clique no ícone e autorize">
+        <Step n={3} color="var(--brand)" soft="color-mix(in srgb, var(--brand) 15%, transparent)" title="Clique no ícone e autorize">
           Depois de instalado, o <strong>ícone do SimTraceHub</strong> na bandeja fica <strong style={{ color: AGENT_RED }}>vermelho</strong>.
           Clique nele, escolha <strong>Entrar…</strong> e entre com a sua conta. O ícone fica{" "}
           <strong style={{ color: AGENT_GREEN }}>verde</strong> quando estiver tudo pronto.
@@ -439,7 +439,7 @@ async function DownloadAgent() {
               className="inline-flex flex-col items-center rounded-lg p-4"
               style={{ background: "rgba(237, 237, 237, 0.03)", border: "1px solid rgba(237, 237, 237, 0.08)" }}
             >
-              <div className="mb-2 h-2 w-2 rounded-full bg-[#4cc38a]" />
+              <div className="mb-2 h-2 w-2 rounded-full bg-brand" />
               <span className="text-sm leading-[1.6] font-semibold text-white">Captura a 60 Hz enviada para a sua conta</span>
               <span className="text-sm leading-[1.6] text-muted">Compatível com AMS2 • AC • ACC • iRacing • RaceRoom • F1 25 / 26 • GT7</span>
             </div>

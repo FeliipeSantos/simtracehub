@@ -273,7 +273,7 @@ function Bars({
                     : {
                         height: `max(2px, ${v * 100}%)`,
                         background: color,
-                        boxShadow: glow && v > 0 ? "0 0 10px rgba(45,212,191,0.5)" : undefined,
+                        boxShadow: glow && v > 0 ? "0 0 10px color-mix(in srgb, var(--brand) 50%, transparent)" : undefined,
                         opacity: hover === null || hover === i ? 1 : 0.55,
                       }
                 }

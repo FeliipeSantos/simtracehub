@@ -10,6 +10,8 @@ const EXACT: Record<string, string> = {
   "Display name must have between 2 and 60 characters.": "O nome deve ter entre 2 e 60 caracteres.",
   "Device name must have between 1 and 80 characters.": "O nome deve ter entre 1 e 80 caracteres.",
   "Units must be 'metric' or 'imperial'.": "Unidade inválida.",
+  "Unknown accent color.": "Cor inválida.",
+  "Country must be a two-letter ISO code.": "País inválido.",
   "Invalid time zone.": "Fuso horário inválido.",
   "Select between 2 and 4 laps.": "Selecione de 2 a 4 voltas.",
   "One or more validation errors occurred.": "Verifique os campos destacados.",

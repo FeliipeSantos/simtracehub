@@ -1,3 +1,5 @@
+import type { Accent } from "@/lib/accent";
+
 // Types mirroring the SimTraceHub Cloud API v1 contracts (see docs/api.md / Swagger at /swagger).
 
 export type UserDto = {
@@ -15,6 +17,7 @@ export type UserDto = {
   country: string | null;
   emailSystem: boolean;
   emailPersonal: boolean;
+  accentColor: Accent;
 };
 
 export type FavoriteItem = { code: string; name: string; simulator: string | null; driveTimeMs: number; laps: number };

@@ -3,20 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { cx, Spinner } from "@/components/ui";
+import { ACCENTS, applyAccent, type Accent } from "@/lib/accent";
 import { api, ApiError, authAction } from "@/lib/api";
 import type { UserDto } from "@/types/api";
-import { countries } from "./countries";
+import { countries } from "@/lib/countries";
 
 type Status = { tone: "success" | "danger"; text: string } | null;
 
 const INPUT =
-  "min-h-11 w-full rounded-[10px] border border-border-strong bg-bg px-[.9rem] py-[.55rem] text-sm leading-[1.6] text-text transition-[border-color,box-shadow] outline-none focus:border-brand focus:shadow-[0_0_0_3px_rgba(45,212,191,0.12)]";
+  "min-h-11 w-full rounded-[10px] border border-border-strong bg-bg px-[.9rem] py-[.55rem] text-sm leading-[1.6] text-text transition-[border-color,box-shadow] outline-none focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_srgb,_var(--brand)_12%,_transparent)]";
 const LABEL = "mb-[.4rem] block text-[.8rem] leading-[1.6] font-semibold text-faint";
 const SAVE =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#ededed] px-[18px] text-sm leading-[1.6] font-semibold text-[#121213] transition-shadow hover:enabled:shadow-[0_6px_22px_#ededed2e] disabled:cursor-not-allowed disabled:bg-[#ffffff12] disabled:text-muted max-sm:w-full";
 
 const SECTIONS = [
   { id: "perfil", label: "Perfil" },
+  { id: "cor", label: "Cor" },
   { id: "preferencias", label: "Preferências" },
   { id: "notificacoes", label: "Notificações por e-mail" },
   { id: "privacidade", label: "Privacidade" },
@@ -62,6 +64,7 @@ export function SettingsTab({ user, reload }: { user: UserDto; reload: () => voi
       {/* Two columns when there is room, so the cards fill the page. */}
       <div className="gap-3 2xl:columns-2">
       <ProfileCard user={user} reload={reload} />
+      <ColorCard user={user} reload={reload} />
       <PreferencesCard user={user} reload={reload} />
       <EmailCard user={user} reload={reload} />
       <PrivacyCard user={user} reload={reload} />
@@ -204,6 +207,46 @@ function ProfileCard({ user, reload }: { user: UserDto; reload: () => void }) {
           </button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+/* ───────────── Cor ───────────── */
+
+function ColorCard({ user, reload }: { user: UserDto; reload: () => void }) {
+  const { status, busy, save } = useSaver(reload);
+  const [choice, setChoice] = useState<Accent | null>(null);
+  const current = choice ?? user.accentColor;
+
+  async function pick(accent: Accent) {
+    setChoice(accent);
+    applyAccent(accent); // at once; back to the saved one if it could not be saved
+    if (!(await save({ accentColor: accent }, "Cor atualizada."))) {
+      setChoice(null);
+      applyAccent(user.accentColor);
+    }
+  }
+
+  return (
+    <Card id="cor" title="Cor" sub="Cor de destaque do site para a sua conta.">
+      {status?.tone === "danger" && <Alert status={status} />}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Cor de destaque">
+        {ACCENTS.map((a) => (
+          <label
+            key={a.value}
+            data-accent={a.value}
+            className={cx(
+              "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[#ededed]",
+              busy ? "cursor-wait" : "cursor-pointer",
+              current === a.value ? "border-brand/50 bg-brand/10 text-text" : "border-border bg-bg text-muted hover:border-border-strong hover:text-text",
+            )}
+          >
+            <input type="radio" name="accent" className="sr-only" checked={current === a.value} disabled={busy} onChange={() => pick(a.value)} />
+            <span className="h-5 w-5 shrink-0 rounded-full bg-brand" aria-hidden />
+            {a.label}
+          </label>
+        ))}
+      </div>
     </Card>
   );
 }

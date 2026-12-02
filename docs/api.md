@@ -34,11 +34,11 @@ Todos os erros seguem o RFC 7807 (`application/problem+json`), com `code` e `cor
 ### Identity
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| POST | `/auth/register` | — | Cria a conta (plano Free) e retorna os tokens |
+| POST | `/auth/register` | — | Cria a conta (plano Free; `country` é opcional) e retorna os tokens |
 | POST | `/auth/login` | — | Retorna access e refresh token |
 | POST | `/auth/refresh` | — | Rotaciona o refresh token |
 | POST | `/auth/logout` | — | Revoga a família do refresh token |
-| GET/PATCH | `/users/me` | Usuário | Perfil e preferências (`displayName`, `units`, `timeZone`) |
+| GET/PATCH | `/users/me` | Usuário | Perfil e preferências (`displayName`, `units`, `timeZone`, `accentColor`: green, blue, indigo, purple, pink, red, orange ou yellow) |
 | POST | `/users/me/password` | Usuário | Troca a senha e revoga as sessões |
 | GET | `/subscriptions/me` | Usuário | Plano, limites e uso |
 
