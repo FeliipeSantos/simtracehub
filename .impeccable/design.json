@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T12:14:44.309Z",
+  "title": "Design System: SimTraceHub",
+  "extensions": {
+    "colorMeta": {
+      "verde-box": {
+        "role": "primary",
+        "displayName": "Verde Box",
+        "oklch": "oklch(78.5% 0.133 181.9)",
+        "tonalRamp": [
+          "oklch(15% 0.069 181.9)",
+          "oklch(25% 0.108 181.9)",
+          "oklch(36% 0.133 181.9)",
+          "oklch(48% 0.133 181.9)",
+          "oklch(60% 0.133 181.9)",
+          "oklch(72% 0.117 181.9)",
+          "oklch(84% 0.073 181.9)",
+          "oklch(95% 0.024 181.9)"
+        ],
+        "alternatives": {
+          "blue": "#38a8f8",
+          "indigo": "#818cf8",
+          "purple": "#b47cff",
+          "pink": "#f472b6",
+          "red": "#ff5a5f",
+          "orange": "#fb8c3c",
+          "yellow": "#f2c94c"
+        }
+      },
+      "roxo-recorde": {
+        "role": "secondary",
+        "displayName": "Roxo Recorde",
+        "oklch": "oklch(69.1% 0.219 309.6)",
+        "tonalRamp": [
+          "oklch(15% 0.114 309.6)",
+          "oklch(25% 0.178 309.6)",
+          "oklch(36% 0.219 309.6)",
+          "oklch(48% 0.219 309.6)",
+          "oklch(60% 0.219 309.6)",
+          "oklch(72% 0.194 309.6)",
+          "oklch(84% 0.121 309.6)",
+          "oklch(95% 0.039 309.6)"
+        ]
+      },
+      "ambar-volta": {
+        "role": "secondary",
+        "displayName": "Âmbar Volta",
+        "oklch": "oklch(78.2% 0.158 72.3)",
+        "tonalRamp": [
+          "oklch(15% 0.083 72.3)",
+          "oklch(25% 0.129 72.3)",
+          "oklch(36% 0.158 72.3)",
+          "oklch(48% 0.158 72.3)",
+          "oklch(60% 0.158 72.3)",
+          "oklch(72% 0.140 72.3)",
+          "oklch(84% 0.088 72.3)",
+          "oklch(95% 0.029 72.3)"
+        ]
+      },
+      "azul-comparacao": {
+        "role": "tertiary",
+        "displayName": "Azul Comparação",
+        "oklch": "oklch(75.4% 0.139 232.7)",
+        "tonalRamp": [
+          "oklch(15% 0.073 232.7)",
+          "oklch(25% 0.113 232.7)",
+          "oklch(36% 0.139 232.7)",
+          "oklch(48% 0.139 232.7)",
+          "oklch(60% 0.139 232.7)",
+          "oklch(72% 0.123 232.7)",
+          "oklch(84% 0.077 232.7)",
+          "oklch(95% 0.025 232.7)"
+        ]
+      },
+      "ouro-terceira": {
+        "role": "tertiary",
+        "displayName": "Ouro Terceira",
+        "oklch": "oklch(83.5% 0.143 95.8)",
+        "tonalRamp": [
+          "oklch(15% 0.075 95.8)",
+          "oklch(25% 0.116 95.8)",
+          "oklch(36% 0.143 95.8)",
+          "oklch(48% 0.143 95.8)",
+          "oklch(60% 0.143 95.8)",
+          "oklch(72% 0.126 95.8)",
+          "oklch(84% 0.079 95.8)",
+          "oklch(95% 0.026 95.8)"
+        ]
+      },
+      "violeta-quarta": {
+        "role": "tertiary",
+        "displayName": "Violeta Quarta",
+        "oklch": "oklch(67.0% 0.205 299.2)",
+        "tonalRamp": [
+          "oklch(15% 0.107 299.2)",
+          "oklch(25% 0.167 299.2)",
+          "oklch(36% 0.205 299.2)",
+          "oklch(48% 0.205 299.2)",
+          "oklch(60% 0.205 299.2)",
+          "oklch(72% 0.182 299.2)",
+          "oklch(84% 0.114 299.2)",
+          "oklch(95% 0.037 299.2)"
+        ]
+      },
+      "vermelho-alerta": {
+        "role": "tertiary",
+        "displayName": "Vermelho Alerta",
+        "oklch": "oklch(62.6% 0.193 23.0)",
+        "tonalRamp": [
+          "oklch(15% 0.101 23.0)",
+          "oklch(25% 0.157 23.0)",
+          "oklch(36% 0.193 23.0)",
+          "oklch(48% 0.193 23.0)",
+          "oklch(60% 0.193 23.0)",
+          "oklch(72% 0.171 23.0)",
+          "oklch(84% 0.107 23.0)",
+          "oklch(95% 0.035 23.0)"
+        ]
+      },
+      "verde-limpa": {
+        "role": "tertiary",
+        "displayName": "Verde Limpa",
+        "oklch": "oklch(73.5% 0.136 159.3)",
+        "tonalRamp": [
+          "oklch(15% 0.071 159.3)",
+          "oklch(25% 0.111 159.3)",
+          "oklch(36% 0.136 159.3)",
+          "oklch(48% 0.136 159.3)",
+          "oklch(60% 0.136 159.3)",
+          "oklch(72% 0.121 159.3)",
+          "oklch(84% 0.075 159.3)",
+          "oklch(95% 0.024 159.3)"
+        ]
+      },
+      "asfalto": {
+        "role": "neutral",
+        "displayName": "Asfalto",
+        "oklch": "oklch(19.2% 0.002 286.2)",
+        "tonalRamp": [
+          "oklch(15% 0.001 286.2)",
+          "oklch(25% 0.002 286.2)",
+          "oklch(36% 0.002 286.2)",
+          "oklch(48% 0.002 286.2)",
+          "oklch(60% 0.002 286.2)",
+          "oklch(72% 0.002 286.2)",
+          "oklch(84% 0.001 286.2)",
+          "oklch(95% 0.000 286.2)"
+        ]
+      },
+      "asfalto-fundo": {
+        "role": "neutral",
+        "displayName": "Asfalto Fundo",
+        "oklch": "oklch(16.9% 0.002 286.2)",
+        "tonalRamp": [
+          "oklch(15% 0.001 286.2)",
+          "oklch(25% 0.002 286.2)",
+          "oklch(36% 0.002 286.2)",
+          "oklch(48% 0.002 286.2)",
+          "oklch(60% 0.002 286.2)",
+          "oklch(72% 0.002 286.2)",
+          "oklch(84% 0.001 286.2)",
+          "oklch(95% 0.000 286.2)"
+        ]
+      },
+      "asfalto-elevado": {
+        "role": "neutral",
+        "displayName": "Asfalto Elevado",
+        "oklch": "oklch(20.9% 0.002 286.2)",
+        "tonalRamp": [
+          "oklch(15% 0.001 286.2)",
+          "oklch(25% 0.002 286.2)",
+          "oklch(36% 0.002 286.2)",
+          "oklch(48% 0.002 286.2)",
+          "oklch(60% 0.002 286.2)",
+          "oklch(72% 0.002 286.2)",
+          "oklch(84% 0.001 286.2)",
+          "oklch(95% 0.000 286.2)"
+        ]
+      },
+      "painel": {
+        "role": "neutral",
+        "displayName": "Painel",
+        "oklch": "oklch(21.4% 0.004 286.1)",
+        "tonalRamp": [
+          "oklch(15% 0.002 286.1)",
+          "oklch(25% 0.003 286.1)",
+          "oklch(36% 0.004 286.1)",
+          "oklch(48% 0.004 286.1)",
+          "oklch(60% 0.004 286.1)",
+          "oklch(72% 0.003 286.1)",
+          "oklch(84% 0.002 286.1)",
+          "oklch(95% 0.001 286.1)"
+        ]
+      },
+      "painel-alto": {
+        "role": "neutral",
+        "displayName": "Painel Alto",
+        "oklch": "oklch(25.7% 0.004 286.1)",
+        "tonalRamp": [
+          "oklch(15% 0.002 286.1)",
+          "oklch(25% 0.003 286.1)",
+          "oklch(36% 0.004 286.1)",
+          "oklch(48% 0.004 286.1)",
+          "oklch(60% 0.004 286.1)",
+          "oklch(72% 0.003 286.1)",
+          "oklch(84% 0.002 286.1)",
+          "oklch(95% 0.001 286.1)"
+        ]
+      },
+      "giz": {
+        "role": "neutral",
+        "displayName": "Giz",
+        "oklch": "oklch(94.6% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(25% 0.000 89.9)",
+          "oklch(36% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(72% 0.000 89.9)",
+          "oklch(84% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "giz-forte": {
+        "role": "neutral",
+        "displayName": "Giz Forte",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(25% 0.000 89.9)",
+          "oklch(36% 0.000 89.9)",
+          "oklch(48% 0.000 89.9)",
+          "oklch(60% 0.000 89.9)",
+          "oklch(72% 0.000 89.9)",
+          "oklch(84% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "cinza-leitura": {
+        "role": "neutral",
+        "displayName": "Cinza Leitura",
+        "oklch": "oklch(71.1% 0.007 286.2)",
+        "tonalRamp": [
+          "oklch(15% 0.004 286.2)",
+          "oklch(25% 0.006 286.2)",
+          "oklch(36% 0.007 286.2)",
+          "oklch(48% 0.007 286.2)",
+          "oklch(60% 0.007 286.2)",
+          "oklch(72% 0.006 286.2)",
+          "oklch(84% 0.004 286.2)",
+          "oklch(95% 0.001 286.2)"
+        ]
+      },
+      "cinza-apagado": {
+        "role": "neutral",
+        "displayName": "Cinza Apagado",
+        "oklch": "oklch(61.9% 0.009 286.1)",
+        "tonalRamp": [
+          "oklch(15% 0.005 286.1)",
+          "oklch(25% 0.007 286.1)",
+          "oklch(36% 0.009 286.1)",
+          "oklch(48% 0.009 286.1)",
+          "oklch(60% 0.009 286.1)",
+          "oklch(72% 0.008 286.1)",
+          "oklch(84% 0.005 286.1)",
+          "oklch(95% 0.002 286.1)"
+        ]
+      },
+      "fio": {
+        "role": "neutral",
+        "displayName": "Fio"
+      },
+      "fio-forte": {
+        "role": "neutral",
+        "displayName": "Fio Forte"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Título de página",
+        "purpose": "Um por página, no bloco de título."
+      },
+      "headline": {
+        "displayName": "Título de cartão",
+        "purpose": "Cabeçalho de cada cartão."
+      },
+      "body": {
+        "displayName": "Texto",
+        "purpose": "Textos corridos e descrições."
+      },
+      "table-cell": {
+        "displayName": "Célula",
+        "purpose": "Células de tabela e itens de menu."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Cabeçalhos de tabela e rótulos de estatística."
+      },
+      "tag": {
+        "displayName": "Etiqueta",
+        "purpose": "Etiqueta monoespaçada em maiúsculas acima do título, na cor de destaque."
+      },
+      "stat": {
+        "displayName": "Número",
+        "purpose": "Tempos e estatísticas, com algarismos tabulares."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.55)",
+        "purpose": "Elevação de todo cartão: filete de luz no topo e sombra curta embaixo."
+      },
+      {
+        "name": "button-rim",
+        "value": "inset 0 1px 0 rgba(255, 255, 255, 0.4)",
+        "purpose": "Relevo do botão principal branco."
+      },
+      {
+        "name": "overlay",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+        "purpose": "Diálogos e painéis que flutuam sobre a página."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "150ms ease",
+        "purpose": "Cor e fundo de abas, itens de menu e botões."
+      },
+      {
+        "name": "spin",
+        "value": "1s linear infinite rotate",
+        "purpose": "Indicador de carregamento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ],
+    "accents": {
+      "tokenVar": "--brand",
+      "attribute": "data-accent",
+      "options": [
+        "green",
+        "blue",
+        "indigo",
+        "purple",
+        "pink",
+        "red",
+        "orange",
+        "yellow"
+      ],
+      "source": "frontend/src/lib/accent.ts"
+    }
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação principal da área, em branco.",
+      "html": "<button class=\"ds-btn-primary\">Salvar</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--accent,#ededed);color:#161617;font:600 14px system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);cursor:pointer;transition:background-color .15s}.ds-btn-primary:hover{background:var(--accent-strong,#fff)}.ds-btn-primary:focus-visible{outline:2px solid rgba(237,237,237,.6);outline-offset:2px}"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ações de apoio.",
+      "html": "<button class=\"ds-btn-secondary\">Tentar novamente</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:10px;background:rgba(237,237,237,.03);color:var(--text,#ededed);font:600 14px system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color .15s}.ds-btn-secondary:hover{background:rgba(237,237,237,.07)}.ds-btn-secondary:focus-visible{outline:2px solid rgba(237,237,237,.6);outline-offset:2px}"
+    },
+    {
+      "name": "Botão fantasma",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ações discretas, como a paginação.",
+      "html": "<button class=\"ds-btn-ghost\">Próxima</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:transparent;color:var(--text-muted,#a1a1a6);font:600 14px system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn-ghost:hover{background:var(--surface-2,#232325);color:var(--text,#ededed)}.ds-btn-ghost:focus-visible{outline:2px solid rgba(237,237,237,.6);outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo com rótulo em cima.",
+      "html": "<label class=\"ds-field\"><span>Nome de exibição</span><input placeholder=\"Seu nome\"></label>",
+      "css": ".ds-field{display:block;width:320px;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-field span{display:block;margin-bottom:6px;font-size:14px;color:var(--text-muted,#a1a1a6)}.ds-field input{box-sizing:border-box;width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:10px;background:rgba(237,237,237,.03);color:var(--text,#ededed);font-size:16px;outline:none;transition:border-color .15s}.ds-field input::placeholder{color:var(--text-faint,#85858b)}.ds-field input:focus{border-color:var(--accent,#ededed)}"
+    },
+    {
+      "name": "Abas",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Grupo de opções com uma ativa (jogos, modos).",
+      "html": "<div class=\"ds-seg\"><a class=\"ds-tab\" data-on=\"true\">ACC</a><a class=\"ds-tab\">F1 25 / 26</a><a class=\"ds-tab\">GT7</a></div>",
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--surface,#19191b);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-tab{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:10px;color:var(--text-faint,#85858b);font-size:14px;font-weight:600;cursor:pointer;transition:color .15s,background-color .15s}.ds-tab:hover{color:var(--text,#ededed)}.ds-tab[data-on=\"true\"]{border-color:var(--border-strong,rgba(237,237,237,.16));background:rgba(237,237,237,.08);color:var(--text,#ededed)}"
+    },
+    {
+      "name": "Item de menu",
+      "kind": "nav",
+      "refersTo": "menu-item",
+      "description": "Menu lateral; o ícone do item atual na cor de destaque.",
+      "html": "<nav class=\"ds-menu\"><a class=\"ds-menu-item\" aria-current=\"page\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 17l6-6 4 4 8-8\"/></svg>Evolução</a><a class=\"ds-menu-item\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\"/></svg>Painel</a></nav>",
+      "css": ".ds-menu{display:flex;flex-direction:column;gap:4px;width:220px;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-menu-item{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 12px;border:1px solid transparent;border-radius:10px;color:var(--text-muted,#a1a1a6);font-size:14px;font-weight:500;cursor:pointer;transition:color .15s,background-color .15s}.ds-menu-item:hover{background:rgba(237,237,237,.03);color:var(--text,#ededed)}.ds-menu-item[aria-current=\"page\"]{border-color:rgba(237,237,237,.12);background:rgba(237,237,237,.06);color:var(--text,#ededed);font-weight:600}.ds-menu-item[aria-current=\"page\"] svg{color:var(--brand,#2dd4bf)}"
+    },
+    {
+      "name": "Cartão com estatística",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Cartão com título e um inserto de número.",
+      "html": "<section class=\"ds-card\"><h2>Melhor volta</h2><div class=\"ds-inset\"><p class=\"ds-label\">Recorde pessoal</p><p class=\"ds-best\">01:46.309</p></div></section>",
+      "css": ".ds-card{max-width:360px;padding:24px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:16px;background:var(--surface,#19191b);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 1px 2px rgba(0,0,0,.4),0 6px 16px -6px rgba(0,0,0,.55);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed)}.ds-card h2{margin:0 0 20px;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.25}.ds-inset{padding:14px 16px;border:1px solid var(--border,rgba(237,237,237,.08));border-radius:12px;background:var(--bg,#141415)}.ds-label{margin:0 0 6px;font-size:12px;color:var(--text-faint,#85858b)}.ds-best{display:inline-block;margin:0;padding:4px 8px;border-radius:6px;background:rgba(196,107,255,.12);color:var(--best,#c46bff);font:700 24px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Tabela de dados",
+      "kind": "custom",
+      "description": "Sessões, voltas e classificações; linha clicável com o botão ›.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Pista</th><th class=\"r\">Recorde pessoal</th><th></th></tr></thead><tbody><tr><td><b>Monza</b></td><td class=\"r\"><span class=\"ds-mono\">01:46.309</span></td><td class=\"r\"><span class=\"ds-open\">›</span></td></tr><tr><td><b>Spa</b></td><td class=\"r\"><span class=\"ds-mono\">02:24.987</span></td><td class=\"r\"><span class=\"ds-open\">›</span></td></tr></tbody></table>",
+      "css": ".ds-table{width:420px;border-collapse:collapse;font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:var(--text,#ededed);background:var(--surface,#19191b)}.ds-table th{padding:14px 16px;font-size:12px;font-weight:500;color:var(--text-faint,#85858b);text-align:left}.ds-table td{padding:16.8px 16px;font-size:14px;border-top:1px solid var(--border,rgba(237,237,237,.08))}.ds-table tbody tr:hover td{background:rgba(237,237,237,.025)}.ds-table .r{text-align:right}.ds-mono{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-variant-numeric:tabular-nums;color:var(--text-muted,#a1a1a6)}.ds-open{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border:1px solid var(--border-strong,rgba(237,237,237,.16));border-radius:8px}"
+    },
+    {
+      "name": "Etiqueta e título de página",
+      "kind": "custom",
+      "description": "Bloco de título de toda página da área logada.",
+      "html": "<div class=\"ds-head\"><p class=\"ds-tag\">Banco de telemetria</p><h1>Evolução</h1><p class=\"ds-desc\">Como você foi de uma sessão para a outra.</p></div>",
+      "css": ".ds-head{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif}.ds-tag{margin:0 0 4px;color:var(--brand,#2dd4bf);font:11px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;letter-spacing:2px;text-transform:uppercase}.ds-head h1{margin:0;color:var(--text,#ededed);font-size:34px;font-weight:700;line-height:1.3;letter-spacing:-.6px}.ds-desc{margin:4px 0 0;color:var(--text-muted,#a1a1a6);font-size:15px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Box de Engenharia",
+    "overview": "O SimTraceHub é a sala de telemetria do box: um ambiente escuro e silencioso onde o engenheiro lê os dados do carro sem distração. O cinza neutro ocupa quase tudo. A cor só aparece onde há informação: o recorde em roxo, a volta analisada em âmbar, as comparações nas cores das séries e o destaque escolhido pelo piloto nas marcas de navegação. Nada brilha à toa; quando algo tem cor, ela significa alguma coisa.\n\nO clima é sóbrio e técnico. A densidade é de ferramenta de trabalho: tabelas compactas, números monoespaçados alinhados, cartões que agrupam um assunto cada. Os componentes são precisos e discretos: bordas finas, cantos suaves e a ação principal em branco, para que nada dispute atenção com os tempos e os gráficos. As páginas da área logada ocupam toda a largura da tela.\n\nO fundo carrega uma grade técnica fina e um brilho suave na cor de destaque no topo, como a luz da tela no box escuro. É o único elemento atmosférico; o resto é dado.",
+    "keyCharacteristics": [
+      "Tema escuro único, em cinzas quase neutros.",
+      "Branco como cor de ação; a cor de destaque marca o lugar, não a ação.",
+      "Cores com significado fixo: roxo = melhor tempo, âmbar = volta principal, vermelho = volta não limpa.",
+      "Tempos e números sempre em fonte monoespaçada com algarismos tabulares.",
+      "Fontes do sistema (Segoe UI no Windows), sem fonte web.",
+      "Cor de destaque escolhida pelo piloto entre 8 opções."
+    ],
+    "rules": [
+      {
+        "name": "A Regra do Significado",
+        "body": "Cor forte só com significado: roxo é sempre melhor tempo, âmbar é sempre a volta principal, vermelho é sempre problema. Nunca usar essas cores como decoração.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Destaque do Piloto",
+        "body": "A cor de destaque vem sempre de `var(--brand)`, nunca de um verde escrito no código, porque o piloto pode trocá-la. Quando o destaque é vermelho, a barra da volta não limpa passa a cinza, para não se confundir com o destaque.",
+        "section": "colors"
+      },
+      {
+        "name": "A Regra do Cronômetro",
+        "body": "Todo tempo, diferença, velocidade ou contagem que se compara com outro vai em monoespaçada com algarismos tabulares, para as colunas alinharem casa por casa.",
+        "section": "typography"
+      },
+      {
+        "name": "A Regra da Bancada",
+        "body": "Cartões descansam sobre a bancada: elevação baixa e constante, sem sombra que mude com o hover. Só o que flutua sobre a página (menus, diálogos) ganha sombra forte.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar `var(--brand)` (e `color-mix` para transparências) em toda marca de destaque, para respeitar a cor que o piloto escolheu.",
+      "**Do** mostrar tempos, diferenças e velocidades em monoespaçada com algarismos tabulares.",
+      "**Do** reservar o roxo (#c46bff) para melhor tempo e recorde, o âmbar (#f5a524) para a volta principal e o vermelho (#e5484d) para problema.",
+      "**Do** agrupar cada assunto num cartão (Painel, 16 px, borda Fio) e os números dentro dele em insertos (Asfalto, 12 px).",
+      "**Do** deixar a página ocupar toda a largura na área logada e a tabela rolar dentro do cartão.",
+      "**Do** manter o botão principal em Giz com texto escuro, um por área."
+    ],
+    "donts": [
+      "**Don't** escrever um verde (ou qualquer cor de destaque) direto no código; o piloto pode ter escolhido outra.",
+      "**Don't** usar o roxo, o âmbar ou o vermelho como decoração ou para chamar atenção sem significado.",
+      "**Don't** usar fontes web ou trocar a fonte do sistema.",
+      "**Don't** criar uma tela clara: o sistema é só escuro (`color-scheme: dark`).",
+      "**Don't** usar bordas grossas, gradientes em botões ou sombras que mudam com o hover em cartões."
+    ]
+  }
+}
